@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0e1013">
+<title>Llegada en directo · Tribo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0e1013;color:#f2f4f7;font:16px/1.45 Barlow,system-ui,sans-serif}
+#map{position:fixed;inset:0;background:#15181d}
+.card{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:500;max-width:520px;margin:0 auto;background:rgba(20,23,28,.94);border:1px solid #2a2f37;border-radius:22px;padding:16px 18px;box-shadow:0 10px 40px #0008}
+.tag{color:#ff9a4d;letter-spacing:3px;font-weight:800;font-size:12px}
+.who{font-size:15px;color:#aab2bd;margin-top:2px}
+.eta{font-size:38px;font-weight:800;line-height:1.05;margin:4px 0 2px}
+.sub{color:#aab2bd;font-size:15px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#3ddc84;margin-right:6px;animation:p 1.6s infinite}
+.off .dot{background:#888;animation:none}
+@keyframes p{50%{opacity:.25}}
+.foot{margin-top:10px;font-size:12px;color:#7d8590}
+.foot a{color:#ff9a4d;text-decoration:none;font-weight:700}
+.car{width:22px;height:22px;border-radius:50%;background:#ff6a1a;border:3px solid #fff;box-shadow:0 0 0 6px #ff6a1a44}
+.flag{font-size:26px;line-height:1}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div class="card" id="card">
+  <div class="tag">TRIBO · LLEGADA EN DIRECTO</div>
+  <div class="eta" id="eta">Cargando…</div>
+  <div class="sub" id="sub"></div>
+  <div class="foot"><span id="live"><span class="dot"></span>En directo</span> · <span id="upd"></span><br>Tribo, la app de los que disfrutan conduciendo. <a href="i.html">Descúbrela</a></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const SB = 'https://rfjksqlqllbzalqrljlq.supabase.co';
+const KEY = 'sb_publishable_vWldY-WlepEg5RTiJwE0ZA_OMrzaFQ0';
+const token = new URLSearchParams(location.search).get('t') || '';
+const $ = (id) => document.getElementById(id);
+
+const map = L.map('map', { zoomControl: false, attributionControl: true }).setView([40.4, -3.7], 6);
+L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+  maxZoom: 19, subdomains: 'abcd',
+  attribution: '© OpenStreetMap · © CARTO',
+}).addTo(map);
+let car = null, flag = null, fitted = false;
+
+function hhmm(d) { return d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }); }
+function km(m) { return m >= 1000 ? (m / 1000).toFixed(m >= 10000 ? 0 : 1).replace('.', ',') + ' km' : Math.round(m) + ' m'; }
+function esc(s) { return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
+async function load() {
+  if (!/^[A-Za-z0-9_-]{10,40}$/.test(token)) return show({ status: 'not_found' });
+  try {
+    const r = await fetch(SB + '/rest/v1/rpc/get_eta_share', {
+      method: 'POST',
+      headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_token: token }),
+    });
+    show(await r.json());
+  } catch (e) {
+    $('upd').textContent = 'sin conexión, reintentando…';
+  }
+}
+
+function show(d) {
+  const name = esc(d.name || 'Tu colega');
+  const dest = esc(d.dest || 'su destino');
+  if (d.status === 'not_found') {
+    $('eta').textContent = 'Enlace no válido';
+    $('sub').textContent = 'Puede que esté mal copiado.';
+    $('card').classList.add('off'); $('live').innerHTML = '<span class="dot"></span>Sin datos'; return false;
+  }
+  if (d.status === 'ended') {
+    $('eta').innerHTML = d.arrived ? '¡Ya ha llegado! 🏁' : 'Ya no comparte su llegada';
+    $('sub').innerHTML = name + ' iba a ' + dest + '.';
+    $('card').classList.add('off'); $('live').innerHTML = '<span class="dot"></span>Terminado';
+    if (car) { map.removeLayer(car); car = null; }
+    return false;
+  }
+  if (d.status === 'arrived') {
+    $('eta').innerHTML = '¡Ha llegado! 🏁';
+    $('sub').innerHTML = name + ' ya está en ' + dest + '.';
+  } else if (d.eta) {
+    const eta = new Date(d.eta);
+    const min = Math.max(0, Math.round((eta - Date.now()) / 60000));
+    $('eta').textContent = min < 1 ? 'Llegando…' : (min < 60 ? 'Llega en ' + min + ' min' : 'Llega a las ' + hhmm(eta));
+    $('sub').innerHTML = name + ' va a <b>' + dest + '</b> · a las ' + hhmm(eta) +
+      (d.remaining_m != null ? ' · le quedan ' + km(d.remaining_m) : '');
+  } else {
+    $('eta').textContent = 'De camino';
+    $('sub').innerHTML = name + ' va a <b>' + dest + '</b>';
+  }
+  if (d.updated_at) {
+    const s = Math.round((Date.now() - new Date(d.updated_at)) / 1000);
+    $('upd').textContent = s < 60 ? 'actualizado hace un momento' : 'actualizado hace ' + Math.round(s / 60) + ' min';
+  }
+  if (d.dest_lat != null && !flag) {
+    flag = L.marker([d.dest_lat, d.dest_lng], { icon: L.divIcon({ className: '', html: '<div class="flag">🏁</div>', iconSize: [26, 26], iconAnchor: [4, 24] }) }).addTo(map);
+  }
+  if (d.lat != null) {
+    const ll = [d.lat, d.lng];
+    if (!car) car = L.marker(ll, { icon: L.divIcon({ className: '', html: '<div class="car"></div>', iconSize: [22, 22], iconAnchor: [11, 11] }) }).addTo(map);
+    else car.setLatLng(ll);
+    if (!fitted) {
+      fitted = true;
+      if (flag) map.fitBounds(L.latLngBounds([ll, flag.getLatLng()]), { paddingTopLeft: [50, 50], paddingBottomRight: [50, 220], maxZoom: 15 });
+      else map.setView(ll, 14);
+    }
+  }
+  return true;
+}
+
+load();
+const timer = setInterval(async () => {
+  if ($('card').classList.contains('off')) return clearInterval(timer);
+  load();
+}, 15000);
+</script>
+</body>
+</html>
