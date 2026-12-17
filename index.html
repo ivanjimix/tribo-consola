@@ -96,6 +96,14 @@ main{max-width:860px;margin:0 auto;padding:12px 16px 24px}
 
 <section class="pane" id="p-mapa">
   <div class="card">
+    <h2>Conectados en tu mapa</h2>
+    <div class="row">
+      <button class="pri" id="allHere">📍 Poner a los 3 a mi lado y conectados</button>
+      <button id="toggleOnline">Conectar este bot</button>
+    </div>
+    <p class="hint">Un bot conectado sigue saliendo en tu mapa aunque cierres esta web (hasta 6 horas). Para verlo tiene que ser tu amigo.</p>
+  </div>
+  <div class="card">
     <h2>Dónde está el bot</h2>
     <div class="row">
       <select id="place"></select>
@@ -300,11 +308,13 @@ function render() {
 
   $('bots').innerHTML = S.bots.map(b => `
     <button class="bot" data-id="${esc(b.id)}" aria-pressed="${b.id === bot}">
-      <span class="av">${esc((b.name || b.username).charAt(0))}</span>
-      <span><b>${esc(b.name)}</b><small>${esc(FRIEND[b.friend] || '')}${b.in_room ? ' · en tu caravana' : ''}</small></span>
+      <span class="av" style="position:relative">${esc((b.name || b.username).charAt(0))}<i style="position:absolute;right:-1px;bottom:-1px;width:12px;height:12px;border-radius:50%;border:2px solid var(--card);background:${b.online ? 'var(--ok)' : '#8a929c'}"></i></span>
+      <span><b>${esc(b.name)}</b><small>${b.online ? (b.moving ? 'En ruta' : 'Conectado') : 'Desconectado'} · ${esc(FRIEND[b.friend] || '')}${b.in_room ? ' · en tu caravana' : ''}</small></span>
     </button>`).join('');
 
   renderChat();
+  const cur = S.bots.find(b => b.id === bot);
+  $('toggleOnline').textContent = cur?.online ? 'Desconectar a ' + (cur.name || '') : 'Conectar a ' + (cur?.name || 'este bot');
   const rs = S.reports || [];
   $('reportList').innerHTML = rs.length ? rs.map(r => {
     const k = KINDS.find(x => x[0] === r.kind);
@@ -384,7 +394,7 @@ function stepDrive() {
 function stopDrive() {
   clearInterval(driveT); driveT = null;
   $('drive').textContent = '▶ Empezar a conducir';
-  $('driveInfo').textContent = 'Parado. En la app desaparece del mapa al rato sin recibir posición.';
+  $('driveInfo').textContent = 'Parado: se queda aparcado donde está y sigue conectado.';
 }
 
 // ---------- eventos
@@ -426,6 +436,40 @@ $('drive').addEventListener('click', () => {
   ang = 0; along = 0; stepDrive();
   driveT = setInterval(stepDrive, 3000);
   $('drive').textContent = '■ Parar';
+});
+$('toggleOnline').addEventListener('click', async () => {
+  const cur = S?.bots.find(b => b.id === bot);
+  if (cur?.online) return act('online', { on: false }, 'Desconectado');
+  if (cur && cur.lat == null) {
+    const [lat, lng] = center();
+    return act('pos', { lat, lng, h: 0, v: 0 }, 'Conectado y puesto en el mapa 📍');
+  }
+  act('online', { on: true }, 'Conectado 🟢');
+});
+function placeAll() {
+  const [lat0, lng0] = center();
+  const spots = [[0.25, 0.1], [-0.2, 0.3], [0.1, -0.35]];
+  (async () => {
+    busy = true;
+    try {
+      for (let i = 0; i < S.bots.length; i++) {
+        const [lat, lng] = offsetPoint([lat0, lng0], ...spots[i % 3]);
+        await dev('pos', { bot: S.bots[i].id, lat, lng, h: 0, v: 0 });
+      }
+      toast('Los 3 bots están a tu lado y conectados 🟢');
+    } catch (e) { toast(cleanError(e), true); }
+    busy = false;
+    refresh();
+  })();
+}
+$('allHere').addEventListener('click', () => {
+  if (!S) return;
+  if (!navigator.geolocation || $('coords').value) return placeAll();
+  navigator.geolocation.getCurrentPosition(p => {
+    $('coords').value = p.coords.latitude.toFixed(6) + ', ' + p.coords.longitude.toFixed(6);
+    store.set('coords', $('coords').value);
+    placeAll();
+  }, () => placeAll(), { enableHighAccuracy: true, timeout: 8000 });
 });
 $('once').addEventListener('click', () => {
   if (driveT) stopDrive();
