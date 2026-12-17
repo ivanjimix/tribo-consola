@@ -113,6 +113,24 @@ main{max-width:900px;margin:0 auto;padding:12px 14px}
 .list div{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid var(--line);font-size:14.5px}
 .list div:first-child{border-top:0}
 
+
+/* Usuarios */
+.ulist{display:flex;flex-direction:column;gap:6px;max-height:min(40vh,360px);overflow-y:auto}
+.uitem{display:flex;align-items:center;gap:10px;background:var(--card2);border:2px solid transparent;border-radius:14px;padding:8px 12px;text-align:left;min-height:52px}
+.uitem[aria-pressed=true]{border-color:var(--acc)}
+.uitem b{display:block;font-size:15px;line-height:1.15}.uitem small{color:var(--mut);font-size:12.5px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--card2);border-radius:999px;padding:4px 6px 4px 12px;font-size:14px}
+.chip button{min-height:26px;width:26px;padding:0;border-radius:50%;background:var(--card3);font-size:13px}
+.uhead{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.uhead .av{width:52px;height:52px;font-size:22px}
+.medrow{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.medrow:first-child{border-top:0}
+.medrow .em{font-size:26px;width:36px;text-align:center;flex:none}
+.medrow div{flex:1}.medrow small{color:var(--mut);display:block;font-size:13px}
+label.ck{display:flex;align-items:center;gap:8px;flex:0 1 auto;color:var(--mut);font-size:14.5px}
+label.ck input{width:20px;min-height:20px}
+
 /* Avisos */
 #log{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(10px);max-width:min(92vw,560px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:14px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:40}
 #log.on{opacity:1;transform:translateX(-50%)}#log.bad{background:var(--bad);color:#fff}
@@ -129,7 +147,7 @@ body.in #login-view{display:none}
 <div id="login-view">
   <div class="logo">T</div>
   <h3 style="font-size:24px">Consola de Tribo</h3>
-  <p class="hint" style="margin-bottom:16px">Bots, zonas, moderación y estado del servidor.</p>
+  <p class="hint" style="margin-bottom:16px">Bots, usuarios, logros, zonas, moderación y estado del servidor.</p>
   <form id="login" class="row">
     <input id="key" type="password" autocomplete="current-password" placeholder="tribo-…" style="flex:3 1 220px">
     <button class="pri" type="submit">Entrar</button>
@@ -140,7 +158,7 @@ body.in #login-view{display:none}
 <header id="top">
   <div class="brand">
     <div class="logo">T</div>
-    <div><h1>Consola de Tribo</h1><small id="sub">Bots, zonas, moderación y panel</small></div>
+    <div><h1>Consola de Tribo</h1><small id="sub">Bots, usuarios, zonas, moderación y panel</small></div>
   </div>
   <div id="status"></div>
 </header>
@@ -354,6 +372,64 @@ body.in #login-view{display:none}
   <div id="modList"><p class="empty">Cargando…</p></div>
 </section>
 
+
+<!-- =============================================================== USUARIOS -->
+<section class="view" id="v-users">
+  <div class="seg" id="useg">
+    <button data-u="lista" aria-pressed="true">👤 Usuarios</button>
+    <button data-u="logros" aria-pressed="false">🏅 Logros</button>
+    <button data-u="bot" aria-pressed="false">🤖 Crear bot</button>
+  </div>
+
+  <div class="sub on" id="u-lista">
+    <div class="card">
+      <h2>Elige a quién</h2>
+      <input id="uq" type="search" autocomplete="off" placeholder="Buscar por @usuario o nombre…">
+      <div class="ulist" id="ulist" style="margin-top:10px"><p class="empty">Cargando…</p></div>
+    </div>
+    <div id="udetail"></div>
+  </div>
+
+  <div class="sub" id="u-logros">
+    <div class="card">
+      <h2 id="catTitle">Crear logro</h2>
+      <div class="row">
+        <input id="cEmoji" maxlength="12" placeholder="🌅" style="flex:0 1 70px;text-align:center;font-size:22px">
+        <input id="cName" maxlength="40" placeholder="Nombre (ej. Madrugador)" style="flex:3 1 200px">
+      </div>
+      <div class="row" style="margin-top:8px">
+        <input id="cCode" maxlength="30" placeholder="código (ej. madrugador)" autocapitalize="off" spellcheck="false">
+        <label class="ck"><input id="cActive" type="checkbox" checked> Visible en la app</label>
+      </div>
+      <div class="row" style="margin-top:8px"><input id="cHow" maxlength="140" placeholder="Cómo se consigue (lo verá el usuario)"></div>
+      <div class="row" style="margin-top:10px">
+        <button class="pri" id="cSave">Guardar logro</button>
+        <button class="ghost" id="cClear" style="flex:0 1 auto">Nuevo</button>
+      </div>
+      <p class="hint">Los logros nuevos se dan a mano desde la ficha de cada usuario. Los marcados como «auto» los da el servidor solo.</p>
+    </div>
+    <div class="card"><h2>Todos los logros</h2><div id="catList"><p class="empty">Cargando…</p></div></div>
+  </div>
+
+  <div class="sub" id="u-bot">
+    <div class="card">
+      <h2>Nuevo bot de prueba</h2>
+      <div class="row">
+        <input id="nbUser" maxlength="16" placeholder="usuario (ej. nuria)" autocapitalize="off" spellcheck="false">
+        <input id="nbName" maxlength="30" placeholder="Nombre (ej. Núria)">
+      </div>
+      <div class="row" style="margin-top:8px"><input id="nbCar" maxlength="60" placeholder="Coche (ej. Toyota GT86)"></div>
+      <div class="row" style="margin-top:8px"><select id="nbSkin"></select></div>
+      <div class="swatches" id="nbSw" style="margin-top:10px"></div>
+      <div class="row" style="margin-top:10px">
+        <label class="ck"><input id="nbFriend" type="checkbox" checked> Hacerlo tu amigo</label>
+        <button class="pri" id="nbGo">Crear bot</button>
+      </div>
+      <p class="hint">Se llamará <b>bot_…</b> y su nombre llevará 🤖 para que nadie lo confunda con una persona. Luego lo tienes en la pestaña Bots para moverlo, chatear, etc.</p>
+    </div>
+  </div>
+</section>
+
 <!-- =============================================================== PANEL -->
 <section class="view" id="v-panel">
   <div class="card"><h2>Usuarios</h2><div class="kpis" id="kUsers"></div></div>
@@ -376,6 +452,7 @@ body.in #login-view{display:none}
 <nav id="nav" role="tablist">
   <button role="tab" data-v="bots" aria-selected="true"><span>🤖</span>Bots</button>
   <button role="tab" data-v="zonas" aria-selected="false"><span>🗺️</span>Zonas</button>
+  <button role="tab" data-v="users" aria-selected="false"><span>👤</span>Usuarios</button>
   <button role="tab" data-v="mod" aria-selected="false"><span>🛡️</span>Moderación<i class="badge" id="modBadge" hidden></i></button>
   <button role="tab" data-v="panel" aria-selected="false"><span>📊</span>Panel</button>
 </nav>
@@ -393,7 +470,6 @@ const PLACES = [
   ['Girona', 41.9794, 2.8214], ['Tarragona', 41.1189, 1.2445], ['Lleida', 41.6176, 0.6200], ['Madrid · Sol', 40.4168, -3.7038],
 ];
 const TRAMOS = ["Costa del Garraf","Port de la Bonaigua","Port del Cantó","Puerto de Navacerrada","Puerto de la Morcuera","Puerto de Canencia","Puerto de Cotos","Carretera de los pantanos","Puerto de Somosierra","Puerto del Pico","Valle del Jerte","Puerto de Tornavacas","Puerto de Honduras","Ribera del Duero","Puerto de Piqueras","Puerto del Escudo","Desfiladero de La Hermida","Puerto de San Glorio","Puerto de Pajares","Mirador del Fito","Costa da Morte","Puerto del Portalet","Puerto de Cotefablo","Coll de Rates","Sa Calobra","Puerto de la Ragua","Sierra Nevada","Ronda a San Pedro","Puerto de las Palomas","Puerto del Boyar","Cabo de Gata","Despeñaperros","Subida al Teide","Carretera de Masca"];
-const MEDALS = [['primera_salida','🏁 Primera salida'],['cien_km','💯 100 km'],['mil_km','🛣️ Mil kilómetros'],['serpiente','🐍 Serpiente'],['montanero','⛰️ Montañero'],['buen_ojo','👀 Buen ojo'],['primera_kdd','🤝 Primera KDD'],['anfitrion','🎪 Anfitrión'],['social','👥 Pandilla'],['conquistador','🚩 Conquistador'],['campeon','🏆 Campeón'],['reclutador','📣 Reclutador'],['fotografo','📸 Fotógrafo']];
 const COLORS = ['#FF6A1A','#E53935','#1E88E5','#29B6F6','#2E7D32','#FDD835','#7E57C2','#A0A0A0','#F2F2F2','#222222'];
 const KINDS = [['vigilancia','📸 Radar / control'],['accidente','💥 Accidente'],['obras','🚧 Obras'],['retencion','🚗 Retención'],['peligro','⚠️ Peligro'],['ciclistas','🚴 Ciclistas']];
 const QUICK = {
@@ -616,7 +692,7 @@ $('rClear').addEventListener('click', () => act('b_route_clear', {}, 'Destino qu
 $('tramo').innerHTML = TRAMOS.map(t => `<option>${esc(t)}</option>`).join('');
 $('bRide').addEventListener('click', () => act('b_ride', { tramo: $('tramo').value }, r => '🏁 Salida publicada: ' + (r?.tramo || '')));
 $('bComment').addEventListener('click', () => act('b_comment', { tramo: $('tramo').value, rating: $('stars').value, body: $('cBody').value || '¡Brutal! 🔥' }, '💬 Opinión publicada'));
-$('medal').innerHTML = MEDALS.map(m => `<option value="${m[0]}">${esc(m[1])}</option>`).join('');
+
 $('bMedal').addEventListener('click', () => act('b_medal', { code: $('medal').value }, '🏅 Medalla dada'));
 $('swatches').innerHTML = COLORS.map(c => `<button class="sw" data-c="${c}" style="background:${c}" aria-pressed="${c === skinColor}" aria-label="${c}"></button>`).join('');
 $('swatches').addEventListener('click', e => { const b = e.target.closest('.sw'); if (!b) return; skinColor = b.dataset.c; document.querySelectorAll('.sw').forEach(x => x.setAttribute('aria-pressed', x === b)); });
@@ -758,6 +834,185 @@ function renderStats() {
   $('kCron').innerHTML = (s.cron || []).map(c => `<div><span>${esc(c.name)} <span class="hint" style="margin:0">(${esc(c.schedule)})</span></span><span>${c.fails_24h ? `<span class="pill bad">${c.fails_24h} fallos</span>` : '<span class="pill ok">OK</span>'} ${ago(c.last)}</span></div>`).join('');
 }
 
+
+// ---------------------------------------------------------------- usuarios y logros
+const SKINS = [['compacto','🚗 Compacto'],['deportivo','🏎️ Deportivo'],['clasico','🚘 Clásico'],['todoterreno','🏔️ 4x4'],['monovolumen','🚐 Monovolumen']];
+let CAT = [], USERS = [], U = store.get('user', null), UD = null, uColor = '#1E88E5', nbColor = '#FF6A1A', CREWS = null, catEdit = null;
+const medalLabel = code => { const m = CAT.find(x => x.code === code); return m ? m.emoji + ' ' + m.name : code; };
+const fmtDate = d => d ? new Date(d).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
+async function uact(action, payload, ok) {
+  if (busy) return; busy = true;
+  try { const r = await dev(action, payload); if (ok) toast(typeof ok === 'function' ? ok(r) : ok); return r || true; }
+  catch (e) { toast(cleanError(e), true); return null; }
+  finally { busy = false; }
+}
+
+async function loadCat() {
+  try { CAT = (await dev('cat_list')).medals || []; } catch (e) { toast(cleanError(e), true); }
+  const opts = CAT.filter(m => m.active).map(m => `<option value="${esc(m.code)}">${esc(m.emoji + ' ' + m.name)}</option>`).join('');
+  $('medal').innerHTML = opts;
+  renderCat(); renderUser();
+}
+function renderCat() {
+  $('catList').innerHTML = CAT.length ? CAT.map(m => `
+    <div class="medrow"><span class="em">${esc(m.emoji)}</span>
+      <div><b>${esc(m.name)}</b> ${m.auto ? '<span class="pill">auto</span>' : '<span class="pill warn">a mano</span>'} ${m.active ? '' : '<span class="pill bad">oculto</span>'}
+        <small>${esc(m.how || '—')} · <code>${esc(m.code)}</code> · lo tienen ${m.owners}</small></div>
+      <button class="sm" data-edit="${esc(m.code)}">Editar</button></div>`).join('') : '<p class="empty">Sin logros.</p>';
+}
+function fillCat(m) {
+  catEdit = m ? m.code : null;
+  $('catTitle').textContent = m ? 'Editar logro' : 'Crear logro';
+  $('cEmoji').value = m?.emoji || ''; $('cName').value = m?.name || ''; $('cCode').value = m?.code || '';
+  $('cHow').value = m?.how || ''; $('cActive').checked = m ? m.active : true; $('cCode').disabled = !!m;
+}
+$('catList').addEventListener('click', e => { const b = e.target.closest('[data-edit]'); if (!b) return; fillCat(CAT.find(m => m.code === b.dataset.edit)); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+$('cClear').addEventListener('click', () => fillCat(null));
+$('cName').addEventListener('input', () => { if (catEdit) return; $('cCode').value = $('cName').value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 30); });
+$('cSave').addEventListener('click', async () => {
+  const name = $('cName').value.trim(); const code = $('cCode').value.trim();
+  if (!name || !code) return toast('Ponle nombre y código', true);
+  const r = await uact('cat_save', { code, name, how: $('cHow').value.trim(), emoji: $('cEmoji').value.trim() || '🏅', active: $('cActive').checked },
+    catEdit ? '✅ Logro actualizado' : '🏅 Logro creado');
+  if (r) { fillCat(null); loadCat(); }
+});
+
+async function searchUsers() {
+  try { USERS = (await dev('u_search', { q: $('uq').value.trim() })).users || []; } catch (e) { toast(cleanError(e), true); }
+  $('ulist').innerHTML = USERS.length ? USERS.map(x => `
+    <button class="uitem" data-u="${esc(x.id)}" aria-pressed="${x.id === U}">
+      <span class="av" style="background:${x.bot ? '#7E57C2' : 'var(--acc)'}">${esc((x.name || x.username || '?').replace(/[^\p{L}]/gu, '').charAt(0) || '?')}</span>
+      <span style="flex:1"><b>${esc(x.name || x.username)} ${x.me ? '<span class="pill ok">tú</span>' : ''}${x.bot ? '<span class="pill">bot</span>' : ''}${x.banned ? '<span class="pill bad">baneado</span>' : ''}</b>
+        <small>@${esc(x.username || '—')} · ${x.xp} XP · ${x.bot ? 'creado ' + ago(x.created_at) : 'entró ' + ago(x.last_seen)}</small></span>
+    </button>`).join('') : '<p class="empty">Nadie con ese nombre.</p>';
+}
+let uqT; $('uq').addEventListener('input', () => { clearTimeout(uqT); uqT = setTimeout(searchUsers, 300); });
+$('ulist').addEventListener('click', e => { const b = e.target.closest('[data-u]'); if (!b) return; U = b.dataset.u; store.set('user', U); document.querySelectorAll('.uitem').forEach(x => x.setAttribute('aria-pressed', x.dataset.u === U)); loadUser(); });
+
+async function loadUser() {
+  if (!U) { UD = null; renderUser(); return; }
+  try { UD = await dev('u_get', { user: U }); } catch (e) { UD = null; U = null; store.set('user', null); toast(cleanError(e), true); }
+  if (!CREWS) { try { CREWS = (await dev('zones')).crews; } catch { CREWS = []; } }
+  renderUser();
+}
+function renderUser() {
+  const d = UD, box = $('udetail');
+  if (!d) { box.innerHTML = '<div class="card"><p class="empty">Elige un usuario de la lista para ver su ficha y hacer cosas con él.</p></div>'; return; }
+  const st = d.stats || {};
+  const crewOpts = '<option value="">— Sin escudería —</option>' + (CREWS || []).map(c => `<option value="${esc(c.id)}" ${d.crew?.id === c.id ? 'selected' : ''}>${esc(c.flag + ' ' + c.name)}</option>`).join('');
+  const medOpts = CAT.filter(m => m.active).map(m => `<option value="${esc(m.code)}">${esc(m.emoji + ' ' + m.name)}</option>`).join('');
+  box.innerHTML = `
+  <div class="card">
+    <div class="uhead">
+      <span class="av" style="background:${d.bot ? '#7E57C2' : 'var(--acc)'}">${esc((d.name || d.username || '?').replace(/[^\p{L}]/gu, '').charAt(0) || '?')}</span>
+      <div style="flex:1"><h3>${esc(d.name || d.username)}</h3>
+        <small class="hint" style="margin:0">@${esc(d.username || '—')} · ${d.bot ? 'bot' : esc(d.provider || '')} · desde ${fmtDate(d.created_at)}${d.bot ? '' : ' · entró ' + ago(d.last_seen)}</small></div>
+      ${d.me ? '<span class="pill ok">tú</span>' : ''}${d.banned ? '<span class="pill bad">baneado</span>' : ''}
+    </div>
+    <div class="kpis">
+      <div class="kpi"><b>${d.xp}</b><small>XP</small></div>
+      <div class="kpi"><b>${st.rides}</b><small>salidas</small></div>
+      <div class="kpi"><b>${st.km}</b><small>km</small></div>
+      <div class="kpi"><b>${st.friends}</b><small>amigos</small></div>
+      <div class="kpi"><b>${st.photos}</b><small>fotos</small></div>
+      <div class="kpi"><b>${st.push}</b><small>móviles</small></div>
+    </div>
+    <p class="hint">🚗 ${esc(d.car || 'Sin coche')} · 🛡️ ${esc(d.crew?.name || 'Sin escudería')}${st.reports_against ? ` · <span class="pill bad">${st.reports_against} denuncias</span>` : ''}</p>
+  </div>
+
+  <div class="card">
+    <h2>Logros (${d.medals.length})</h2>
+    <div class="chips">${d.medals.length ? d.medals.map(m => `<span class="chip">${esc(medalLabel(m.code))}<button data-unmedal="${esc(m.code)}" aria-label="Quitar">✕</button></span>`).join('') : '<span class="hint" style="margin:0">Ninguno todavía.</span>'}</div>
+    <div class="row" style="margin-top:10px"><select id="uMedal">${medOpts}</select>
+      ${d.bot ? '' : '<label class="ck"><input id="uNotify" type="checkbox" checked> Avisarle</label>'}
+      <button class="pri" id="uMedalGo" style="flex:0 1 auto">🏅 Dar logro</button></div>
+  </div>
+
+  <div class="card">
+    <h2>Experiencia</h2>
+    <div class="row"><input id="uXp" type="number" inputmode="numeric" value="100" step="50">
+      <button class="ok" id="uXpAdd" style="flex:0 1 auto">＋ Sumar</button><button class="dan" id="uXpSub" style="flex:0 1 auto">− Restar</button></div>
+    ${d.xp_log.length ? `<div class="list" style="margin-top:10px">${d.xp_log.map(e => `<div><span>${esc(e.reason)}</span><span>${e.amount > 0 ? '+' : ''}${e.amount} XP · ${ago(e.at)}</span></div>`).join('')}</div>` : ''}
+  </div>
+
+  <div class="card">
+    <h2>Perfil y coche</h2>
+    <div class="row"><input id="uName" maxlength="40" value="${esc(d.name || '')}" placeholder="Nombre visible"><button id="uNameGo" style="flex:0 1 auto">Cambiar nombre</button></div>
+    <div class="row" style="margin-top:8px"><select id="uSkin">${SKINS.map(k => `<option value="${k[0]}" ${d.skin === k[0] ? 'selected' : ''}>${k[1]}</option>`).join('')}</select></div>
+    <div class="swatches" id="uSw" style="margin-top:10px">${COLORS.map(c => `<button class="sw" data-c="${c}" style="background:${c}" aria-pressed="${c === (d.color || uColor)}" aria-label="${c}"></button>`).join('')}</div>
+    <div class="row" style="margin-top:10px"><button class="pri" id="uSkinGo">Ponerle esta skin</button></div>
+    <p class="hint">Desde aquí puedes poner cualquier skin, aunque esté bloqueada por nivel.</p>
+  </div>
+
+  <div class="card">
+    <h2>Escudería</h2>
+    <div class="row"><select id="uCrew">${crewOpts}</select><button id="uCrewGo" style="flex:0 1 auto">Mover</button></div>
+  </div>
+
+  ${d.bot ? '' : `<div class="card">
+    <h2>Notificación</h2>
+    <div class="row"><input id="uPushT" maxlength="60" placeholder="Título (ej. 🔥 ¡Hola!)"></div>
+    <div class="row" style="margin-top:8px"><input id="uPushB" maxlength="300" placeholder="Mensaje"></div>
+    <div class="row" style="margin-top:8px"><button class="pri" id="uPushGo">🔔 Enviar a su móvil</button></div>
+    <p class="hint">${st.push ? 'Tiene ' + st.push + ' móvil(es) con notificaciones.' : 'No tiene ningún móvil con notificaciones activas.'} Le llega si tiene la app en segundo plano.</p>
+  </div>`}
+
+  ${d.me ? '' : `<div class="card">
+    <h2>Más</h2>
+    <div class="row">
+      <button id="uFriend">🤝 Hacerte su amigo</button>
+      ${d.bot ? '<button class="dan" id="uDelBot">🗑️ Borrar este bot</button>'
+              : `<button class="dan" id="uBan">${d.banned ? '✅ Quitar baneo' : '⛔ Banear'}</button>`}
+    </div>
+  </div>`}`;
+  uColor = d.color || uColor;
+}
+$('udetail').addEventListener('click', async e => {
+  const t = e.target; if (!UD) return;
+  const user = UD.id; let ok = null;
+  const un = t.closest('[data-unmedal]');
+  if (un) { if (confirm('¿Quitarle el logro ' + medalLabel(un.dataset.unmedal) + '?')) ok = await uact('u_medal', { user, code: un.dataset.unmedal, give: false }, 'Logro quitado'); }
+  else if (t.closest('.sw')) { uColor = t.closest('.sw').dataset.c; document.querySelectorAll('#uSw .sw').forEach(x => x.setAttribute('aria-pressed', x.dataset.c === uColor)); return; }
+  else if (t.id === 'uMedalGo') ok = await uact('u_medal', { user, code: $('uMedal').value, notify: $('uNotify')?.checked ?? false }, '🏅 Logro dado');
+  else if (t.id === 'uXpAdd' || t.id === 'uXpSub') {
+    const n = Math.abs(parseInt($('uXp').value, 10) || 0); if (!n) return toast('Pon una cantidad', true);
+    ok = await uact('u_xp', { user, amount: t.id === 'uXpAdd' ? n : -n }, r => '⭐ Ahora tiene ' + r.xp + ' XP');
+  }
+  else if (t.id === 'uNameGo') ok = await uact('u_name', { user, name: $('uName').value }, '✏️ Nombre cambiado');
+  else if (t.id === 'uSkinGo') ok = await uact('u_skin', { user, skin: $('uSkin').value, color: uColor }, '🎨 Skin puesta');
+  else if (t.id === 'uCrewGo') ok = await uact('u_crew', { user, crew: $('uCrew').value }, '🛡️ Escudería cambiada');
+  else if (t.id === 'uPushGo') ok = await uact('u_push', { user, title: $('uPushT').value, body: $('uPushB').value }, r => r.moviles ? '🔔 Enviada a ' + r.moviles + ' móvil(es)' : 'No tiene móviles con notificaciones');
+  else if (t.id === 'uFriend') ok = await uact('u_friend', { user }, '🤝 Ya sois amigos');
+  else if (t.id === 'uBan') { if (confirm(UD.banned ? '¿Quitarle el baneo a @' + UD.username + '?' : '¿Banear a @' + UD.username + '? No podrá entrar en la app.')) ok = await uact('mod_ban', { user, ban: !UD.banned }, UD.banned ? 'Baneo quitado' : '⛔ Baneado'); }
+  else if (t.id === 'uDelBot') {
+    if (confirm('¿Borrar a ' + UD.name + ' para siempre? Se borran sus mensajes, salidas y todo lo suyo.')) {
+      ok = await uact('bot_delete', { bot: user }, '🗑️ Bot borrado');
+      if (ok) { U = null; store.set('user', null); UD = null; renderUser(); searchUsers(); refresh(); return; }
+    }
+  }
+  if (ok) { await loadUser(); searchUsers(); if (UD?.bot) refresh(); }
+});
+
+// Crear bot
+$('nbSkin').innerHTML = SKINS.map(k => `<option value="${k[0]}">${k[1]}</option>`).join('');
+$('nbSw').innerHTML = COLORS.map(c => `<button class="sw" data-c="${c}" style="background:${c}" aria-pressed="${c === nbColor}" aria-label="${c}"></button>`).join('');
+$('nbSw').addEventListener('click', e => { const b = e.target.closest('.sw'); if (!b) return; nbColor = b.dataset.c; document.querySelectorAll('#nbSw .sw').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+$('nbGo').addEventListener('click', async () => {
+  const username = $('nbUser').value.trim().toLowerCase();
+  if (!username) return toast('Ponle un usuario', true);
+  const r = await uact('bot_new', { username, name: $('nbName').value.trim(), car: $('nbCar').value.trim(), skin: $('nbSkin').value, color: nbColor, friend: $('nbFriend').checked },
+    r => '🤖 @' + r.username + ' creado');
+  if (r) { ['nbUser', 'nbName', 'nbCar'].forEach(i => $(i).value = ''); bot = r.id; store.set('bot', bot); await refresh(); U = r.id; store.set('user', U); searchUsers(); }
+});
+
+$('useg').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  document.querySelectorAll('#useg button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  document.querySelectorAll('#v-users .sub').forEach(x => x.classList.toggle('on', x.id === 'u-' + b.dataset.u));
+  store.set('usub', b.dataset.u);
+});
+document.querySelector(`#useg button[data-u="${store.get('usub', 'lista')}"]`)?.click();
+
 // ---------------------------------------------------------------- navegación
 function go(v) {
   view = v; store.set('view', v);
@@ -766,6 +1021,7 @@ function go(v) {
   if (v === 'zonas') { setTimeout(() => { ensureMap(); map && map.invalidateSize(); loadZones(); }, 50); }
   if (v === 'mod') loadMod();
   if (v === 'panel') loadStats();
+  if (v === 'users') { searchUsers(); loadUser(); }
   window.scrollTo({ top: 0 });
 }
 $('nav').addEventListener('click', e => { const b = e.target.closest('button'); if (b) go(b.dataset.v); });
@@ -780,6 +1036,7 @@ async function start() {
   if (!document.body.classList.contains('in')) return;
   go(store.get('view', 'bots'));
   dev('mod_list').then(m => { MOD = m; renderMod(); }).catch(() => {});
+  loadCat();
   clearInterval(poll);
   poll = setInterval(() => {
     if (document.hidden || busy || !KEY) return;
