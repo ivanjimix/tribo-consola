@@ -2,267 +2,429 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#ff6a1a">
-<title>Tribo · Consola de pruebas</title>
+<meta name="theme-color" content="#0e1013">
+<title>Tribo · Consola</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f4f5f7,#0e1013);--card:light-dark(#ffffff,#171a1f);--card2:light-dark(#eceef2,#20242b);--ink:light-dark(#111418,#f2f4f7);--mut:light-dark(#5b6470,#9aa3ad);--line:light-dark(#dde1e7,#2a2f37);--acc:#ff6a1a;--acc2:#e8450a;--ok:#1fbf86;--bad:#e5484d}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:dark;--bg:#0e1013;--card:#171a1f;--card2:#20242b;--card3:#2a2f37;--ink:#f2f4f7;--mut:#9aa3ad;--line:#2a2f37;--acc:#ff6a1a;--acc2:#e8450a;--ok:#1fbf86;--warn:#f5a524;--bad:#e5484d;--blue:#3b82f6}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;overflow-x:clip}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif}
+body{padding-bottom:calc(76px + env(safe-area-inset-bottom));overflow-x:clip}
 button,input,select,textarea{font:inherit;color:inherit}
-button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 14px;background:var(--card2);font-weight:600}
+button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 14px;background:var(--card2);font-weight:600;transition:transform .08s,background .15s}
+button:active{transform:scale(.97)}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-button.pri{background:var(--acc);color:#fff}button.dan{background:transparent;border:1.5px solid var(--bad);color:var(--bad)}
+button.pri{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff}
+button.ok{background:var(--ok);color:#06231a}
+button.dan{background:transparent;border:1.5px solid var(--bad);color:var(--bad)}
+button.ghost{background:transparent;border:1px solid var(--line)}
+button.sm{min-height:34px;padding:0 10px;font-size:14px;border-radius:10px}
 button:disabled{opacity:.45;cursor:default}
 input,select,textarea{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:16px;min-height:44px;width:100%}
-h2{font-size:15px;margin:0 0 8px;color:var(--mut);font-weight:600}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+textarea{min-height:70px;resize:vertical}
+h2{font-size:13px;margin:0 0 10px;color:var(--mut);font-weight:700;text-transform:uppercase;letter-spacing:.08em}
+h3{margin:0;font-size:17px}
+a{color:var(--acc)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* Cabecera */
+#top{position:sticky;top:0;z-index:20;background:rgba(14,16,19,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding:10px 16px 8px}
+#top .brand{display:flex;align-items:center;gap:10px}
+#top .logo{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--acc),var(--acc2));display:grid;place-items:center;font-weight:800;color:#fff}
+#top h1{margin:0;font-size:20px;font-weight:800;line-height:1}
+#top small{color:var(--mut);font-size:13px}
+#status{display:flex;gap:6px;overflow-x:auto;margin-top:8px;scrollbar-width:none}
+#status span{flex:none;background:var(--card2);border-radius:999px;padding:3px 10px;font-size:12.5px;font-weight:600;color:var(--mut)}
+#status span b{color:var(--ink)}
+
+/* Navegación inferior */
+#nav{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;background:rgba(23,26,31,.96);backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+#nav button{flex:1;background:transparent;display:flex;flex-direction:column;align-items:center;gap:1px;font-size:12px;color:var(--mut);min-height:54px;padding:0;position:relative}
+#nav button span{font-size:22px;line-height:1.1}
+#nav button[aria-selected=true]{color:var(--ink)}
+#nav button[aria-selected=true]::after{content:'';position:absolute;top:-6px;width:34px;height:3px;border-radius:3px;background:var(--acc)}
+#nav .badge{position:absolute;top:2px;right:calc(50% - 24px);background:var(--bad);color:#fff;font-size:11px;border-radius:999px;padding:0 6px;font-weight:800}
+
+main{max-width:900px;margin:0 auto;padding:12px 14px}
+.view{display:none}.view.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:1 1 140px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(150px,100%),1fr));gap:8px}
+.hint{color:var(--mut);font-size:14px;margin:8px 0 0}
+.seg{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 0 12px;padding-bottom:2px}
+.seg button{flex:none;background:var(--card2);min-height:38px;font-size:15px;border-radius:999px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.sub{display:none}.sub.on{display:block}
+.pill{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12.5px;font-weight:700;background:var(--card3);color:var(--mut)}
+.pill.ok{background:rgba(31,191,134,.15);color:var(--ok)}.pill.bad{background:rgba(229,72,77,.15);color:var(--bad)}.pill.warn{background:rgba(245,165,36,.15);color:var(--warn)}
+.empty{color:var(--mut);text-align:center;padding:18px}
+
+/* Bots */
+#bots{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 0 12px}
+.bot{flex:none;display:flex;align-items:center;gap:10px;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:8px 14px 8px 8px;min-height:58px;text-align:left}
+.bot[aria-pressed=true]{border-color:var(--acc);background:#1f1915}
+.av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:17px;position:relative;flex:none}
+.av i{position:absolute;right:-1px;bottom:-1px;width:13px;height:13px;border-radius:50%;border:2px solid var(--card)}
+.bot b{display:block;font-size:15px;line-height:1.1}.bot small{color:var(--mut);font-size:12.5px}
+
+/* Chat */
+#feed{height:min(48vh,440px);overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:4px 2px}
+.msg{max-width:82%;padding:8px 12px 6px;border-radius:16px;background:var(--card2);align-self:flex-start;overflow-wrap:anywhere}
+.msg.me{align-self:flex-end;background:var(--acc);color:#fff}
+.msg .who{font-size:12px;font-weight:700;color:var(--acc);display:block}.msg.me .who{color:#fff;opacity:.85}
+.msg time{display:block;font-size:11px;opacity:.7;text-align:right}
+#quick{display:flex;gap:6px;overflow-x:auto;padding:8px 0;scrollbar-width:none}
+#quick button{flex:none;min-height:36px;font-size:14px;border-radius:999px}
+#compose{display:flex;gap:8px}#compose input{flex:1}
+
+/* Skins */
+.swatches{display:flex;gap:8px;flex-wrap:wrap}
+.sw{width:38px;height:38px;min-height:38px;border-radius:50%;padding:0;border:2px solid #ffffff30}
+.sw[aria-pressed=true]{border:3px solid var(--acc);box-shadow:0 0 0 2px var(--bg) inset}
+
+/* Mapa de zonas */
+#zmap{height:min(58vh,520px);border-radius:16px;overflow:hidden;border:1px solid var(--line);background:#15181d}
+.crew{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.crew:first-child{border-top:0}
+.dot{width:14px;height:14px;border-radius:4px;flex:none}
+.member{display:inline-flex;align-items:center;gap:4px;background:var(--card2);border-radius:999px;padding:2px 10px;font-size:13px;margin:4px 4px 0 0}
+.leaflet-container{font:inherit}
+.botpin{width:26px;height:26px;border-radius:50%;border:3px solid #fff;display:grid;place-items:center;color:#fff;font-weight:800;font-size:12px;box-shadow:0 2px 8px #0008}
+
+/* Moderación */
+.rep{border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px;background:var(--card2)}
+.rep .snap{background:var(--bg);border-radius:10px;padding:8px 10px;margin:8px 0;font-size:14.5px;white-space:pre-wrap;overflow-wrap:anywhere}
+.rep img{max-width:160px;border-radius:10px;display:block;margin:8px 0}
+
+/* Panel */
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100px,100%),1fr));gap:8px}
+.kpi{background:var(--card2);border-radius:14px;padding:10px 12px}
+.kpi b{display:block;font-size:26px;font-weight:800;line-height:1.1}
+.kpi small{color:var(--mut);font-size:13px}
+.bar{height:12px;border-radius:999px;background:var(--card3);overflow:hidden;margin:6px 0}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--ok),var(--warn),var(--bad));border-radius:999px}
+.spark{display:flex;align-items:flex-end;gap:4px;height:60px;margin-top:8px}
+.spark div{flex:1;background:var(--acc);border-radius:4px 4px 0 0;min-height:2px;position:relative}
+.spark div span{position:absolute;bottom:-18px;left:0;right:0;text-align:center;font-size:10px;color:var(--mut)}
+.list div{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid var(--line);font-size:14.5px}
+.list div:first-child{border-top:0}
+
+/* Avisos */
+#log{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(10px);max-width:min(92vw,560px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:14px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:40}
+#log.on{opacity:1;transform:translateX(-50%)}#log.bad{background:var(--bad);color:#fff}
+
+/* Acceso */
+#login-view{max-width:460px;margin:12vh auto 0;text-align:center;padding:0 16px}
+#login-view .logo{width:64px;height:64px;border-radius:18px;margin:0 auto 12px;background:linear-gradient(135deg,var(--acc),var(--acc2));display:grid;place-items:center;font-size:30px;font-weight:800;color:#fff}
+body:not(.in) #top,body:not(.in) #nav,body:not(.in) main{display:none}
+body.in #login-view{display:none}
 </style>
 </head>
 <body>
 
-<style>
-#top{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;padding:16px 16px 14px}
-#top h1{margin:0;font-size:32px;line-height:1.05;font-weight:800}
-#top p{margin:4px 0 0;opacity:.92;font-size:15px}
-#status{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-#status span{background:rgba(0,0,0,.22);border-radius:999px;padding:3px 10px;font-size:13px;font-weight:600}
-</style>
-<header id="top">
-  <h1>Consola de Tribo</h1>
-  <p>Maneja a tus colegas de prueba y mándate mensajes, avisos e invitaciones sin un segundo móvil.</p>
-  <div id="status"><span>Conectando con Supabase…</span></div>
-</header>
-
-<style>
-#bots{display:flex;gap:8px;overflow-x:auto;padding:12px 16px 4px}
-.bot{flex:none;display:flex;align-items:center;gap:10px;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:8px 14px 8px 8px;min-height:56px}
-.bot[aria-pressed=true]{border-color:var(--acc)}
-.av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--acc);color:#fff;font-weight:800;font-size:17px}
-.bot b{display:block;font-size:15px;line-height:1.1}.bot small{color:var(--mut);font-size:13px}
-#tabs{display:flex;gap:4px;padding:8px 16px;position:sticky;top:0;background:var(--bg);z-index:2;border-bottom:1px solid var(--line)}
-#tabs button{flex:1;background:transparent;color:var(--mut)}
-#tabs button[aria-selected=true]{background:var(--card);color:var(--ink);box-shadow:inset 0 -3px 0 var(--acc)}
-</style>
-<nav id="bots" aria-label="Colegas de prueba"></nav>
-<div id="tabs" role="tablist">
-  <button role="tab" data-t="chat" aria-selected="true">Chat</button>
-  <button role="tab" data-t="mapa" aria-selected="false">Mapa</button>
-  <button role="tab" data-t="avisos" aria-selected="false">Avisos</button>
-  <button role="tab" data-t="social" aria-selected="false">Social</button>
-</div>
-
-<style>
-main{max-width:860px;margin:0 auto;padding:12px 16px 24px}
-.pane{display:none}.pane.on{display:block}
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
-.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1 1 140px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(150px,100%),1fr));gap:8px}
-.seg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
-.seg button{background:var(--card2);min-height:38px;font-size:15px}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.hint{color:var(--mut);font-size:14px;margin:6px 0 0}
-#feed{height:min(52vh,460px);overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:4px 2px}
-.msg{max-width:82%;padding:8px 12px 6px;border-radius:16px;background:var(--card2);align-self:flex-start;overflow-wrap:anywhere}
-.msg.me{align-self:flex-end;background:var(--acc);color:#fff}
-.msg .who{font-size:12px;font-weight:700;color:var(--acc);display:block}
-.msg.me .who{color:#fff;opacity:.85}
-.msg time{display:block;font-size:11px;opacity:.7;text-align:right}
-#quick{display:flex;gap:6px;overflow-x:auto;padding:8px 0}
-#quick button{flex:none;min-height:38px;font-size:14px;background:var(--card2);border-radius:999px}
-#compose{display:flex;gap:8px}#compose input{flex:1}
-.empty{color:var(--mut);text-align:center;margin:auto;padding:20px}
-</style>
-<main>
-<section class="pane on" id="p-chat">
-  <div class="card">
-    <div class="seg" id="chatkind">
-      <button data-k="dm" aria-pressed="true">Privado contigo</button>
-      <button data-k="room" aria-pressed="false">Caravana</button>
-      <button data-k="crew" aria-pressed="false">Escudería</button>
-    </div>
-    <div id="feed"><p class="empty">Cargando…</p></div>
-    <div id="quick"></div>
-    <form id="compose">
-      <input id="msgText" autocomplete="off" maxlength="1000" placeholder="Escribe como el bot…">
-      <button class="pri" type="submit">Enviar</button>
-    </form>
-    <p class="hint" id="chatHint"></p>
-  </div>
-</section>
-
-<section class="pane" id="p-mapa">
-  <div class="card">
-    <h2>Conectados en tu mapa</h2>
-    <div class="row">
-      <button class="pri" id="allHere">📍 Poner a los 3 a mi lado y conectados</button>
-      <button id="toggleOnline">Conectar este bot</button>
-    </div>
-    <p class="hint">Un bot conectado sigue saliendo en tu mapa aunque cierres esta web (hasta 6 horas). Para verlo tiene que ser tu amigo.</p>
-  </div>
-  <div class="card">
-    <h2>Dónde está el bot</h2>
-    <div class="row">
-      <select id="place"></select>
-      <input id="coords" placeholder="o pega lat, lng (de Google Maps)" inputmode="decimal">
-    </div>
-    <div class="row" style="margin-top:8px"><button id="here" type="button">📍 Usar mi ubicación ahora</button></div>
-    <p class="hint">Toca "Usar mi ubicación" para que el bot aparezca a tu lado, o pega coordenadas de Google Maps. El bot se moverá alrededor de ese punto.</p>
-  </div>
-  <div class="card">
-    <h2>Conducción simulada</h2>
-    <div class="row">
-      <label style="flex:2 1 220px">Velocidad: <b id="spdV">60</b> km/h
-        <input id="spd" type="range" min="0" max="130" step="5" value="60" style="padding:0;border:0;background:none">
-      </label>
-      <select id="shape"><option value="circle">Dando vueltas (~1 km)</option><option value="line">En línea recta hacia el norte</option></select>
-    </div>
-    <div class="row" style="margin-top:8px">
-      <button class="pri" id="drive">▶ Empezar a conducir</button>
-      <button id="once">Ponerlo aquí parado</button>
-    </div>
-    <p class="hint" id="driveInfo">Tiene que ser tu amigo (pestaña Social) para que lo veas en el mapa de la app.</p>
-  </div>
-</section>
-
-<section class="pane" id="p-avisos">
-  <div class="card">
-    <h2>Crear aviso del bot</h2>
-    <div class="row" style="margin-bottom:10px">
-      <select id="offset">
-        <option value="0,0">Justo en el punto elegido</option>
-        <option value="0.5,0">500 m al norte</option>
-        <option value="1,0">1 km al norte</option>
-        <option value="2,0">2 km al norte</option>
-        <option value="0,1">1 km al este</option>
-        <option value="-1,0">1 km al sur</option>
-        <option value="0,-1">1 km al oeste</option>
-      </select>
-    </div>
-    <div class="grid" id="kinds"></div>
-    <p class="hint">El punto se elige en la pestaña Mapa. Los avisos de bots duran como mucho 30 minutos.</p>
-  </div>
-  <div class="card">
-    <h2>Avisos activos de los bots</h2>
-    <div id="reportList" class="hint">—</div>
-    <div class="row" style="margin-top:10px"><button class="dan" id="clearReports">Borrar todos los avisos de bots</button></div>
-  </div>
-</section>
-
-<section class="pane" id="p-social">
-  <div class="card">
-    <h2>Amistad</h2>
-    <div class="grid">
-      <button data-a="friend" data-mode="request">Enviarte solicitud</button>
-      <button data-a="friend" data-mode="accept" class="pri">Haceros amigos ya</button>
-      <button data-a="friend" data-mode="remove">Quitar amistad</button>
-      <button data-a="rafaga">💡 Darte ráfagas</button>
-    </div>
-  </div>
-  <div class="card">
-    <h2>Caravana y escudería</h2>
-    <div class="grid">
-      <button data-a="invite" class="pri">Invitarte a su caravana</button>
-      <button data-a="room_join">Unirse a tu caravana</button>
-      <button data-a="room_leave">Salir de la caravana</button>
-      <button data-a="crew_join">Unirse a tu escudería</button>
-      <button data-a="crew_leave">Salir de la escudería</button>
-    </div>
-  </div>
-  <div class="card">
-    <h2>KDD</h2>
-    <div class="row">
-      <input id="kddTitle" maxlength="60" placeholder="Título (p. ej. KDD nocturna)">
-      <select id="kddMin"><option value="30">en 30 min</option><option value="90" selected>en 1 h 30</option><option value="1440">mañana</option></select>
-      <button class="pri" id="kddNew">Crear KDD del bot</button>
-    </div>
-    <div id="kddList" style="margin-top:10px"></div>
-  </div>
-  <div class="card">
-    <h2>Notificaciones y limpieza</h2>
-    <div class="row">
-      <input id="pushText" maxlength="120" placeholder="Texto de la push de prueba">
-      <button id="push">🔔 Mandarme una push</button>
-    </div>
-    <div class="row" style="margin-top:10px"><button class="dan" id="reset">Borrar todo lo de los bots</button></div>
-    <p class="hint">Borra mensajes, avisos, KDDs y caravanas de los bots. Las amistades se quedan.</p>
-    <div class="row" style="margin-top:10px"><button id="logout" type="button">Cerrar sesión de la consola</button></div>
-  </div>
-</section>
-
-<style>
-#log{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);max-width:min(92vw,560px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:14px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
-#log.on{opacity:1}#log.bad{background:var(--bad);color:#fff}
-#nocon{display:none}
-body:not(.in) #tabs,body:not(.in) #bots,body:not(.in) .pane{display:none!important}
-</style>
-<div class="card" id="nocon">
-  <h2>Código de acceso</h2>
+<div id="login-view">
+  <div class="logo">T</div>
+  <h3 style="font-size:24px">Consola de Tribo</h3>
+  <p class="hint" style="margin-bottom:16px">Bots, zonas, moderación y estado del servidor.</p>
   <form id="login" class="row">
     <input id="key" type="password" autocomplete="current-password" placeholder="tribo-…" style="flex:3 1 220px">
     <button class="pri" type="submit">Entrar</button>
   </form>
-  <p class="hint" id="noconText">Pega el código que te pasó Claude. Se queda guardado en este navegador.</p>
+  <p class="hint" id="noconText">Pega el código de acceso. Se queda guardado en este navegador.</p>
 </div>
+
+<header id="top">
+  <div class="brand">
+    <div class="logo">T</div>
+    <div><h1>Consola de Tribo</h1><small id="sub">Bots, zonas, moderación y panel</small></div>
+  </div>
+  <div id="status"></div>
+</header>
+
+<main>
+<!-- =============================================================== BOTS -->
+<section class="view on" id="v-bots">
+  <nav id="bots" aria-label="Bots de prueba"></nav>
+  <div class="seg" id="botseg">
+    <button data-s="chat" aria-pressed="true">💬 Chat</button>
+    <button data-s="mapa" aria-pressed="false">📍 Mapa</button>
+    <button data-s="social" aria-pressed="false">🤝 Social</button>
+    <button data-s="nuevo" aria-pressed="false">✨ Lo nuevo</button>
+    <button data-s="avisos" aria-pressed="false">⚠️ Avisos</button>
+  </div>
+
+  <div class="sub on" id="s-chat">
+    <div class="card">
+      <div class="seg" id="chatkind">
+        <button data-k="dm" aria-pressed="true">Privado contigo</button>
+        <button data-k="room" aria-pressed="false">Caravana</button>
+        <button data-k="crew" aria-pressed="false">Escudería</button>
+      </div>
+      <div id="feed"><p class="empty">Cargando…</p></div>
+      <div id="quick"></div>
+      <form id="compose">
+        <input id="msgText" autocomplete="off" maxlength="1000" placeholder="Escribe como el bot…">
+        <button class="pri" type="submit">Enviar</button>
+      </form>
+      <p class="hint" id="chatHint"></p>
+    </div>
+  </div>
+
+  <div class="sub" id="s-mapa">
+    <div class="card">
+      <h2>Punto de referencia</h2>
+      <div class="row">
+        <select id="place"></select>
+        <input id="coords" placeholder="o pega lat, lng" inputmode="decimal">
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button id="here" type="button">📍 Mi ubicación</button>
+        <button class="pri" id="allHere">Poner a los 3 a mi lado</button>
+      </div>
+      <p class="hint">Este punto se usa para todo: colocar bots, avisos, KDDs, destinos y sembrar zonas.</p>
+    </div>
+    <div class="card">
+      <h2>Bot seleccionado</h2>
+      <div class="row">
+        <button id="toggleOnline">Conectar</button>
+        <button id="once">Aparcarlo en el punto</button>
+      </div>
+      <h2 style="margin-top:14px">Conducción simulada</h2>
+      <div class="row">
+        <label style="flex:2 1 220px">Velocidad: <b id="spdV">60</b> km/h
+          <input id="spd" type="range" min="0" max="130" step="5" value="60" style="padding:0;border:0;background:none">
+        </label>
+        <select id="shape"><option value="circle">Dando vueltas (~1 km)</option><option value="line">En línea recta hacia el norte</option></select>
+      </div>
+      <div class="row" style="margin-top:8px"><button class="pri" id="drive">▶ Empezar a conducir</button></div>
+      <p class="hint" id="driveInfo">Tiene que ser tu amigo para que lo veas en el mapa de la app.</p>
+    </div>
+  </div>
+
+  <div class="sub" id="s-social">
+    <div class="card">
+      <h2>Amistad</h2>
+      <div class="grid">
+        <button data-a="friend" data-mode="accept" class="pri">Haceros amigos ya</button>
+        <button data-a="friend" data-mode="request">Enviarte solicitud</button>
+        <button data-a="friend" data-mode="remove">Quitar amistad</button>
+        <button data-a="rafaga">💡 Darte ráfagas</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Caravana y escudería</h2>
+      <div class="grid">
+        <button data-a="invite" class="pri">Invitarte a su caravana</button>
+        <button data-a="room_join">Unirse a tu caravana</button>
+        <button data-a="room_leave">Salir de la caravana</button>
+        <button data-a="crew_join">Unirse a tu escudería</button>
+        <button data-a="crew_leave">Salir de la escudería</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>KDD</h2>
+      <div class="row">
+        <input id="kddTitle" maxlength="60" placeholder="Título (p. ej. KDD nocturna)">
+        <select id="kddMin"><option value="30">en 30 min</option><option value="90" selected>en 1 h 30</option><option value="1440">mañana</option></select>
+        <button class="pri" id="kddNew">Crear KDD del bot</button>
+      </div>
+      <div id="kddList" style="margin-top:10px"></div>
+    </div>
+    <div class="card">
+      <h2>Notificaciones y limpieza</h2>
+      <div class="row">
+        <input id="pushText" maxlength="120" placeholder="Texto de la push de prueba">
+        <button id="push">🔔 Mandarme una push</button>
+      </div>
+      <div class="row" style="margin-top:10px"><button class="dan" id="reset">Borrar todo lo de los bots</button></div>
+      <p class="hint">Borra mensajes, avisos, KDDs y caravanas de los bots. Las amistades se quedan.</p>
+    </div>
+  </div>
+
+  <div class="sub" id="s-nuevo">
+    <div class="card">
+      <h2>🏁 Ruta del líder</h2>
+      <p class="hint" style="margin-top:0">El bot tiene que ser líder: tócale "Invitarte a su caravana" (en Social), únete desde la app y luego marca el destino aquí. A ti te saldrá "El líder va a…".</p>
+      <div class="row" style="margin-top:10px">
+        <select id="rDest"></select>
+        <select id="rMode"><option value="rapida">Rápida</option><option value="curvas">Curvas 🐍</option><option value="sinpeajes">Sin peajes</option></select>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <select id="rStop1"></select>
+        <select id="rStop2"></select>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button class="pri" id="rGo">Marcar destino</button>
+        <button id="rClear">Quitar destino</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>📰 Cosas en tu muro</h2>
+      <div class="row">
+        <select id="tramo"></select>
+        <button id="bRide">🏁 Publicar salida</button>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <select id="stars"><option value="5">★★★★★</option><option value="4">★★★★</option><option value="3">★★★</option><option value="2">★★</option><option value="1">★</option><option value="">Sin nota</option></select>
+        <input id="cBody" maxlength="280" placeholder="Opinión (p. ej. asfalto nuevo, mucho ciclista)">
+      </div>
+      <div class="row" style="margin-top:8px"><button id="bComment">💬 Publicar opinión del tramo</button></div>
+      <div class="row" style="margin-top:8px">
+        <select id="medal"></select>
+        <button id="bMedal">🏅 Darle medalla</button>
+      </div>
+      <p class="hint">Para verlo en el muro de la app, el bot tiene que ser tu amigo.</p>
+    </div>
+    <div class="card">
+      <h2>🎨 Skin del bot</h2>
+      <div class="row"><select id="bSkin"><option value="compacto">🚗 Compacto</option><option value="deportivo">🏎️ Deportivo</option><option value="clasico">🚘 Clásico</option><option value="todoterreno">🏔️ 4x4</option><option value="monovolumen">🚐 Monovolumen</option></select></div>
+      <div class="swatches" id="swatches" style="margin-top:10px"></div>
+      <div class="row" style="margin-top:10px"><button class="pri" id="bSkinGo">Ponerle esta skin</button></div>
+    </div>
+    <div class="card">
+      <h2>🎁 Invitación</h2>
+      <p class="hint" style="margin-top:0">Simula que te registraste con el enlace del bot: os hacéis amigos, +50 XP para ti y +100 para él. Solo funciona una vez y la primera semana de tu cuenta.</p>
+      <div class="row" style="margin-top:10px"><button id="bRef">Me invitó este bot</button></div>
+    </div>
+  </div>
+
+  <div class="sub" id="s-avisos">
+    <div class="card">
+      <h2>Crear aviso del bot</h2>
+      <div class="row" style="margin-bottom:10px">
+        <select id="offset">
+          <option value="0,0">Justo en el punto</option><option value="0.5,0">500 m al norte</option><option value="1,0">1 km al norte</option>
+          <option value="2,0">2 km al norte</option><option value="0,1">1 km al este</option><option value="-1,0">1 km al sur</option><option value="0,-1">1 km al oeste</option>
+        </select>
+      </div>
+      <div class="grid" id="kinds"></div>
+    </div>
+    <div class="card">
+      <h2>Avisos activos de los bots</h2>
+      <div id="reportList" class="hint">—</div>
+      <div class="row" style="margin-top:10px"><button class="dan" id="clearReports">Borrar avisos de bots</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- =============================================================== ZONAS -->
+<section class="view" id="v-zonas">
+  <div class="card" style="padding:8px">
+    <div id="zmap"></div>
+  </div>
+  <div class="card">
+    <h2>Sembrar zonas de prueba</h2>
+    <div class="row">
+      <select id="zKm"><option value="2">Radio 2 km</option><option value="3" selected>Radio 3 km</option><option value="5">Radio 5 km</option></select>
+      <select id="zFree"><option value="700">Centro libre (~700 m)</option><option value="0">Sin centro libre</option><option value="1500">Centro libre grande (~1,5 km)</option></select>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <button class="pri" id="zSeed">Sembrar alrededor del punto</button>
+      <button class="dan" id="zClear">Borrar zonas de prueba</button>
+    </div>
+    <p class="hint">Reparte las zonas entre las escuderías que tienen un bot dentro. El punto es el de Bots → Mapa (o toca el mapa de arriba para elegirlo). Ojo con la costa: no sé dónde está el mar 😅</p>
+  </div>
+  <div class="card">
+    <h2>Escuderías</h2>
+    <div id="crews"></div>
+  </div>
+  <div class="card">
+    <h2>Fundar escudería con el bot</h2>
+    <div class="row">
+      <input id="cName" maxlength="24" placeholder="Nombre (3-24 letras)">
+      <input id="cFlag" maxlength="4" placeholder="Emoji" style="flex:0 1 90px">
+      <input id="cColor" type="color" value="#9c27b0" style="flex:0 1 70px;padding:4px">
+    </div>
+    <div class="row" style="margin-top:8px"><button id="cNew">Fundarla con el bot seleccionado</button></div>
+  </div>
+</section>
+
+<!-- =============================================================== MODERACIÓN -->
+<section class="view" id="v-mod">
+  <div class="seg" id="modseg">
+    <button data-m="pendiente" aria-pressed="true">Pendientes</button>
+    <button data-m="todas" aria-pressed="false">Todas</button>
+    <button data-m="soporte" aria-pressed="false">Buzón</button>
+    <button data-m="baneados" aria-pressed="false">Baneados</button>
+  </div>
+  <div id="modList"><p class="empty">Cargando…</p></div>
+</section>
+
+<!-- =============================================================== PANEL -->
+<section class="view" id="v-panel">
+  <div class="card"><h2>Usuarios</h2><div class="kpis" id="kUsers"></div></div>
+  <div class="card"><h2>Actividad</h2><div class="kpis" id="kAct"></div></div>
+  <div class="card">
+    <h2>Rutas (openrouteservice) · hoy</h2>
+    <div class="row" style="align-items:baseline"><b id="orsN" style="font-size:26px;flex:0 1 auto">0</b><span class="hint" style="margin:0">de 2.000 al día · <span id="orsRej">0</span> rechazadas</span></div>
+    <div class="bar"><i id="orsBar" style="width:0"></i></div>
+    <div class="spark" id="orsSpark"></div>
+    <p class="hint" style="margin-top:24px">Cada ruta gasta 1 (las de Curvas, 3). Si se acerca a 2.000, toca pedir más cupo.</p>
+  </div>
+  <div class="card"><h2>Datos en directo</h2><div class="list" id="kData"></div></div>
+  <div class="card"><h2>Tareas automáticas</h2><div class="list" id="kCron"></div></div>
+  <div class="card">
+    <div class="row"><button id="logout" class="ghost">Cerrar sesión de la consola</button></div>
+  </div>
+</section>
 </main>
+
+<nav id="nav" role="tablist">
+  <button role="tab" data-v="bots" aria-selected="true"><span>🤖</span>Bots</button>
+  <button role="tab" data-v="zonas" aria-selected="false"><span>🗺️</span>Zonas</button>
+  <button role="tab" data-v="mod" aria-selected="false"><span>🛡️</span>Moderación<i class="badge" id="modBadge" hidden></i></button>
+  <button role="tab" data-v="panel" aria-selected="false"><span>📊</span>Panel</button>
+</nav>
 <div id="log" role="status" aria-live="polite"></div>
 
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const PLACES = [
-  ['Barcelona · Sagrada Família', 41.4036, 2.1744],
-  ['Sabadell', 41.5463, 2.1086],
-  ['Terrassa', 41.5632, 2.0089],
-  ['Montserrat', 41.5933, 1.8378],
-  ['Girona', 41.9794, 2.8214],
-  ['Tarragona', 41.1189, 1.2445],
-  ['Lleida', 41.6176, 0.6200],
-  ['Madrid · Sol', 40.4168, -3.7038],
+  ['Sant Adrià de Besòs', 41.4305, 2.2190], ['Badalona · Port', 41.4400, 2.2410], ['Barcelona · Sagrada Família', 41.4036, 2.1744],
+  ['Barcelona · Fòrum', 41.4110, 2.2210], ['Santa Coloma de Gramenet', 41.4515, 2.2080], ['Montseny · Sant Marçal', 41.7930, 2.4550],
+  ['Montserrat', 41.5933, 1.8378], ['Sitges', 41.2370, 1.8060], ['Sabadell', 41.5463, 2.1086], ['Terrassa', 41.5632, 2.0089],
+  ['Girona', 41.9794, 2.8214], ['Tarragona', 41.1189, 1.2445], ['Lleida', 41.6176, 0.6200], ['Madrid · Sol', 40.4168, -3.7038],
 ];
-const KINDS = [
-  ['vigilancia', '📸 Radar / control'], ['accidente', '💥 Accidente'], ['obras', '🚧 Obras'],
-  ['retencion', '🚗 Retención'], ['peligro', '⚠️ Peligro'], ['ciclistas', '🚴 Ciclistas'],
-];
+const TRAMOS = ["Costa del Garraf","Port de la Bonaigua","Port del Cantó","Puerto de Navacerrada","Puerto de la Morcuera","Puerto de Canencia","Puerto de Cotos","Carretera de los pantanos","Puerto de Somosierra","Puerto del Pico","Valle del Jerte","Puerto de Tornavacas","Puerto de Honduras","Ribera del Duero","Puerto de Piqueras","Puerto del Escudo","Desfiladero de La Hermida","Puerto de San Glorio","Puerto de Pajares","Mirador del Fito","Costa da Morte","Puerto del Portalet","Puerto de Cotefablo","Coll de Rates","Sa Calobra","Puerto de la Ragua","Sierra Nevada","Ronda a San Pedro","Puerto de las Palomas","Puerto del Boyar","Cabo de Gata","Despeñaperros","Subida al Teide","Carretera de Masca"];
+const MEDALS = [['primera_salida','🏁 Primera salida'],['cien_km','💯 100 km'],['mil_km','🛣️ Mil kilómetros'],['serpiente','🐍 Serpiente'],['montanero','⛰️ Montañero'],['buen_ojo','👀 Buen ojo'],['primera_kdd','🤝 Primera KDD'],['anfitrion','🎪 Anfitrión'],['social','👥 Pandilla'],['conquistador','🚩 Conquistador'],['campeon','🏆 Campeón'],['reclutador','📣 Reclutador'],['fotografo','📸 Fotógrafo']];
+const COLORS = ['#FF6A1A','#E53935','#1E88E5','#29B6F6','#2E7D32','#FDD835','#7E57C2','#A0A0A0','#F2F2F2','#222222'];
+const KINDS = [['vigilancia','📸 Radar / control'],['accidente','💥 Accidente'],['obras','🚧 Obras'],['retencion','🚗 Retención'],['peligro','⚠️ Peligro'],['ciclistas','🚴 Ciclistas']];
 const QUICK = {
   dm: ['¿Dónde estás? 📍', 'Voy de camino 🚗', 'Llego en 10 min ⏱️', 'OK 👍', '¿Salimos este finde? 🔥'],
   room: ['Paro a repostar ⛽', 'Voy detrás 👍', 'Esperadme 🙏', 'Parada técnica 🚻', 'Radar más adelante 📸', 'Todo OK ✅'],
   crew: ['¿Salida este finde? 🏁', 'Hoy ruedo yo 🚗', 'A por esa zona 🛡️', '¡Vamos! 🔥'],
 };
-const FRIEND = { amigos: 'Amigos ✅', pendiente_tuya: 'Te ha enviado solicitud', pendiente_bot: 'Le enviaste solicitud', no: 'No sois amigos' };
+const FRIEND = { amigos: 'Amigos ✅', pendiente_tuya: 'Te pidió amistad', pendiente_bot: 'Le pediste amistad', no: 'No sois amigos' };
+const BOTCOL = ['#E53935', '#1E88E5', '#2E7D32', '#7E57C2'];
+const REASONS = { acoso: 'Acoso', spam: 'Spam', ofensivo: 'Ofensivo', peligroso: 'Peligroso', suplantacion: 'Suplantación', otro: 'Otro' };
+const RKIND = { perfil: '👤 Perfil', mensaje: '💬 Mensaje', kdd: '🤝 KDD', salida: '🏁 Salida', comentario: '🗨️ Comentario', foto: '📸 Foto' };
 
-let S = null, bot = null, kind = 'dm', tab = 'chat', busy = false, lastMsgId = 0;
+let S = null, bot = null, kind = 'dm', view = 'bots', busy = false, lastMsgId = 0, skinColor = '#E53935';
+let MOD = null, modTab = 'pendiente', STATS = null, Z = null;
 const store = { get(k, d) { try { const v = localStorage.getItem('tribo-console-' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
                 set(k, v) { try { localStorage.setItem('tribo-console-' + k, JSON.stringify(v)); } catch {} } };
-
-// ---------- avisos en pantalla
 let logT;
-function toast(text, bad) {
-  const l = $('log'); l.textContent = text; l.className = 'on' + (bad ? ' bad' : '');
-  clearTimeout(logT); logT = setTimeout(() => l.className = '', 2600);
-}
+function toast(text, bad) { const l = $('log'); l.textContent = text; l.className = 'on' + (bad ? ' bad' : ''); clearTimeout(logT); logT = setTimeout(() => l.className = '', 2800); }
+const ago = d => { if (!d) return '—'; const s = (Date.now() - new Date(d)) / 1000; if (s < 60) return 'hace un momento'; if (s < 3600) return 'hace ' + Math.round(s / 60) + ' min'; if (s < 86400) return 'hace ' + Math.round(s / 3600) + ' h'; return 'hace ' + Math.round(s / 86400) + ' d'; };
 
-// ---------- llamada a la base de datos (Supabase, función protegida con el código)
+// ---------------------------------------------------------------- servidor
 const SB = 'https://rfjksqlqllbzalqrljlq.supabase.co';
 const PUB = 'sb_publishable_vWldY-WlepEg5RTiJwE0ZA_OMrzaFQ0';
 let KEY = store.get('key', '');
-function cleanError(e) {
-  const s = String(e?.message || e || '');
-  return s.length > 200 ? 'Error al hablar con el servidor' : (s || 'Error');
-}
+const cleanError = e => { const s = String(e?.message || e || ''); return s.length > 220 ? 'Error al hablar con el servidor' : (s || 'Error'); };
 async function dev(action, payload = {}) {
   if (!KEY) throw new Error('Falta el código de acceso');
   let res;
   try {
-    res = await fetch(SB + '/rest/v1/rpc/dev_console', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', apikey: PUB },
-      body: JSON.stringify({ p_key: KEY, p_action: action, p: payload }),
-    });
+    res = await fetch(SB + '/rest/v1/rpc/dev_console', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: PUB },
+      body: JSON.stringify({ p_key: KEY, p_action: action, p: payload }) });
   } catch { throw new Error('Sin conexión'); }
   const data = await res.json().catch(() => null);
   if (!res.ok) throw new Error(data?.message || 'Error ' + res.status);
@@ -281,37 +443,35 @@ async function act(action, payload = {}, ok) {
   finally { if (action !== 'pos') busy = false; }
 }
 
-// ---------- estado
+// ---------------------------------------------------------------- estado general
 async function refresh() {
   try {
     S = await dev('state');
-    $('nocon').style.display = 'none';
     document.body.classList.add('in');
     if (!bot && S.bots.length) bot = store.get('bot', S.bots[0].id);
     if (!S.bots.some(b => b.id === bot)) bot = S.bots[0]?.id;
     render();
+    if (view === 'zonas') loadZones();
   } catch (e) {
-    $('nocon').style.display = 'block';
     document.body.classList.remove('in');
     $('noconText').textContent = cleanError(e) + (e.auth ? '. Pega el código correcto.' : '');
   }
 }
+const botIdx = id => Math.max(0, (S?.bots || []).findIndex(b => b.id === id));
 
 function render() {
   const a = S.admin || {};
   $('status').innerHTML = [
-    a.username ? 'Tú: @' + esc(a.username) : 'Sin cuenta',
-    a.push ? '🔔 Push en ' + a.push + (a.push == 1 ? ' móvil' : ' móviles') : '🔕 Sin push (instala la build-32)',
-    a.room ? '🏁 Caravana ' + esc(a.room) : 'Sin caravana',
-    a.crew_name ? '🛡️ ' + esc(a.crew_name) : 'Sin escudería',
+    a.username ? 'Tú: <b>@' + esc(a.username) + '</b>' : 'Sin cuenta',
+    a.push ? '🔔 <b>' + a.push + '</b> móvil' + (a.push == 1 ? '' : 'es') : '🔕 Sin push',
+    a.room ? '🏁 <b>' + esc(a.room) + '</b>' : 'Sin caravana',
+    a.crew_name ? '🛡️ <b>' + esc(a.crew_name) + '</b>' : 'Sin escudería',
   ].map(t => `<span>${t}</span>`).join('');
-
-  $('bots').innerHTML = S.bots.map(b => `
+  $('bots').innerHTML = S.bots.map((b, i) => `
     <button class="bot" data-id="${esc(b.id)}" aria-pressed="${b.id === bot}">
-      <span class="av" style="position:relative">${esc((b.name || b.username).charAt(0))}<i style="position:absolute;right:-1px;bottom:-1px;width:12px;height:12px;border-radius:50%;border:2px solid var(--card);background:${b.online ? 'var(--ok)' : '#8a929c'}"></i></span>
+      <span class="av" style="background:${BOTCOL[i % 4]}">${esc((b.name || b.username).replace(/[^\p{L}]/gu, '').charAt(0))}<i style="background:${b.online ? 'var(--ok)' : '#8a929c'}"></i></span>
       <span><b>${esc(b.name)}</b><small>${b.online ? (b.moving ? 'En ruta' : 'Conectado') : 'Desconectado'} · ${esc(FRIEND[b.friend] || '')}${b.in_room ? ' · en tu caravana' : ''}</small></span>
     </button>`).join('');
-
   renderChat();
   const cur = S.bots.find(b => b.id === bot);
   $('toggleOnline').textContent = cur?.online ? 'Desconectar a ' + (cur.name || '') : 'Conectar a ' + (cur?.name || 'este bot');
@@ -323,223 +483,314 @@ function render() {
   }).join('') : 'Ninguno ahora mismo.';
   const ks = S.kdds || [];
   $('kddList').innerHTML = ks.length ? ks.map(k => {
-    const d = new Date(k.starts_at);
-    const when = d.toLocaleString('es-ES', { weekday: 'short', hour: '2-digit', minute: '2-digit' });
-    return `<div class="row" style="align-items:center;margin-top:6px"><span style="flex:3 1 200px">🤝 ${esc(k.title)} · ${esc(when)}</span>
-      <button data-kdd="${esc(k.id)}" data-a="kdd_join">Apuntar al bot</button></div>`;
+    const when = new Date(k.starts_at).toLocaleString('es-ES', { weekday: 'short', hour: '2-digit', minute: '2-digit' });
+    return `<div class="row" style="margin-top:6px"><span style="flex:3 1 200px">🤝 ${esc(k.title)} · ${esc(when)}</span><button class="sm" data-kdd="${esc(k.id)}" data-a="kdd_join">Apuntar al bot</button></div>`;
   }).join('') : '<p class="hint">No hay KDDs próximas tuyas ni de los bots.</p>';
 }
-
-function botName(id) {
-  if (S?.admin?.id === id) return 'Tú';
-  return S?.bots.find(b => b.id === id)?.name || 'Alguien';
-}
+const botName = id => S?.admin?.id === id ? 'Tú' : (S?.bots.find(b => b.id === id)?.name || 'Alguien');
 
 function renderChat() {
   if (!S) return;
-  const a = S.admin;
-  let list = [];
+  const a = S.admin; let list = [];
   if (kind === 'dm') list = S.messages.filter(m => m.kind === 'dm' && m.thread.split(':').includes(bot));
   if (kind === 'room') list = S.messages.filter(m => m.kind === 'room');
   if (kind === 'crew') list = S.messages.filter(m => m.kind === 'crew');
-  const hint = kind === 'dm'
-    ? (S.bots.find(b => b.id === bot)?.friend === 'amigos' ? '' : 'Primero haceos amigos (pestaña Social) para poder escribiros.')
-    : kind === 'room' ? (a.room ? (S.bots.find(b => b.id === bot)?.in_room ? '' : 'El bot no está en tu caravana: únelo en Social.') : 'Crea una caravana en la app primero.')
-    : (a.crew ? (S.bots.find(b => b.id === bot)?.in_crew ? '' : 'El bot no está en tu escudería: únelo en Social.') : 'Crea una escudería en la app primero.');
-  $('chatHint').textContent = hint;
+  const cur = S.bots.find(b => b.id === bot);
+  $('chatHint').textContent = kind === 'dm' ? (cur?.friend === 'amigos' ? '' : 'Primero haceos amigos (Social) para poder escribiros.')
+    : kind === 'room' ? (a.room ? (cur?.in_room ? '' : 'El bot no está en tu caravana: únelo en Social.') : 'Crea una caravana en la app primero.')
+    : (a.crew ? (cur?.in_crew ? '' : 'El bot no está en tu escudería: únelo en Social.') : 'Únete a una escudería en la app primero.');
   const feed = $('feed');
-  const atBottom = feed.scrollHeight - feed.scrollTop - feed.clientHeight < 60;
   const newest = list.length ? list[list.length - 1].id : 0;
   feed.innerHTML = list.length ? list.map(m => {
     const mine = m.sender === bot;
     const t = new Date(m.created_at).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
     return `<div class="msg${mine ? ' me' : ''}"><span class="who">${esc(botName(m.sender))}</span>${esc(m.body)}<time>${t}${m.quick ? ' ⚡' : ''}</time></div>`;
   }).join('') : '<p class="empty">Sin mensajes todavía. ¡Escribe algo!</p>';
-  if (atBottom || newest !== lastMsgId) feed.scrollTop = feed.scrollHeight;
+  if (newest !== lastMsgId) feed.scrollTop = feed.scrollHeight;
   lastMsgId = newest;
   $('quick').innerHTML = QUICK[kind].map(q => `<button type="button" data-q="${esc(q)}">${esc(q)}</button>`).join('');
 }
 
-// ---------- posición del bot
+// ---------------------------------------------------------------- punto de referencia
 function center() {
   const c = $('coords').value.match(/(-?\d+(?:\.\d+)?)\s*[, ]\s*(-?\d+(?:\.\d+)?)/);
   if (c) return [parseFloat(c[1]), parseFloat(c[2])];
   const p = PLACES[+$('place').value] || PLACES[0];
   return [p[1], p[2]];
 }
-function offsetPoint([lat, lng], dN, dE) {
-  return [lat + dN / 110.574, lng + dE / (111.32 * Math.cos(lat * Math.PI / 180))];
-}
+const centerName = () => $('coords').value ? 'Punto elegido' : (PLACES[+$('place').value] || PLACES[0])[0];
+const offsetPoint = ([lat, lng], dN, dE) => [lat + dN / 110.574, lng + dE / (111.32 * Math.cos(lat * Math.PI / 180))];
+function setCenter(lat, lng) { $('coords').value = lat.toFixed(6) + ', ' + lng.toFixed(6); store.set('coords', $('coords').value); }
 
 let driveT = null, ang = 0, along = 0;
 function stepDrive() {
-  const v = +$('spd').value;
-  const [lat0, lng0] = center();
-  const dt = 3; // segundos entre posiciones
-  const dKm = v / 3600 * dt;
+  const v = +$('spd').value, [lat0, lng0] = center(), dKm = v / 3600 * 3;
   let lat, lng, h;
-  if ($('shape').value === 'circle') {
-    const R = 0.6; // km
-    ang += dKm / R;
-    [lat, lng] = offsetPoint([lat0, lng0], R * Math.cos(ang), R * Math.sin(ang));
-    h = (ang * 180 / Math.PI + 90) % 360;
-  } else {
-    along += dKm;
-    [lat, lng] = offsetPoint([lat0, lng0], along, 0);
-    h = 0;
-  }
-  $('driveInfo').textContent = `Enviando posición: ${lat.toFixed(5)}, ${lng.toFixed(5)} · ${v} km/h`;
+  if ($('shape').value === 'circle') { const R = 0.6; ang += dKm / R; [lat, lng] = offsetPoint([lat0, lng0], R * Math.cos(ang), R * Math.sin(ang)); h = (ang * 180 / Math.PI + 90) % 360; }
+  else { along += dKm; [lat, lng] = offsetPoint([lat0, lng0], along, 0); h = 0; }
+  $('driveInfo').textContent = `Enviando: ${lat.toFixed(5)}, ${lng.toFixed(5)} · ${v} km/h`;
   dev('pos', { bot, lat, lng, h, v }).catch(e => { toast(cleanError(e), true); stopDrive(); });
 }
-function stopDrive() {
-  clearInterval(driveT); driveT = null;
-  $('drive').textContent = '▶ Empezar a conducir';
-  $('driveInfo').textContent = 'Parado: se queda aparcado donde está y sigue conectado.';
-}
+function stopDrive() { clearInterval(driveT); driveT = null; $('drive').textContent = '▶ Empezar a conducir'; $('driveInfo').textContent = 'Parado: se queda aparcado y conectado.'; }
 
-// ---------- eventos
-$('bots').addEventListener('click', e => {
-  const b = e.target.closest('.bot'); if (!b) return;
-  bot = b.dataset.id; store.set('bot', bot); if (driveT) stopDrive(); render();
-});
-$('tabs').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return;
-  tab = b.dataset.t; store.set('tab', tab);
-  document.querySelectorAll('#tabs button').forEach(x => x.setAttribute('aria-selected', x === b));
-  document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + tab));
-});
-$('chatkind').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return;
-  kind = b.dataset.k;
-  document.querySelectorAll('#chatkind button').forEach(x => x.setAttribute('aria-pressed', x === b));
-  renderChat();
-});
-async function sendMsg(text, quick) {
-  if (!text.trim()) return;
-  await act('send', { kind, text, quick });
+// ---------------------------------------------------------------- eventos: bots
+$('bots').addEventListener('click', e => { const b = e.target.closest('.bot'); if (!b) return; bot = b.dataset.id; store.set('bot', bot); if (driveT) stopDrive(); render(); });
+function segment(id, attr, cb) {
+  $(id).addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    document.querySelectorAll('#' + id + ' button').forEach(x => x.setAttribute('aria-pressed', x === b));
+    cb(b.dataset[attr]);
+  });
 }
-$('compose').addEventListener('submit', async e => {
-  e.preventDefault();
-  const t = $('msgText').value; $('msgText').value = '';
-  await sendMsg(t, false);
-});
+segment('botseg', 's', s => { store.set('sub', s); document.querySelectorAll('#v-bots .sub').forEach(x => x.classList.toggle('on', x.id === 's-' + s)); });
+segment('chatkind', 'k', k => { kind = k; renderChat(); });
+async function sendMsg(text, quick) { if (text.trim()) await act('send', { kind, text, quick }); }
+$('compose').addEventListener('submit', async e => { e.preventDefault(); const t = $('msgText').value; $('msgText').value = ''; await sendMsg(t, false); });
 $('quick').addEventListener('click', e => { const b = e.target.closest('button'); if (b) sendMsg(b.dataset.q, true); });
 
-$('place').innerHTML = PLACES.map((p, i) => `<option value="${i}">${esc(p[0])}</option>`).join('');
+const placeOpts = (none) => (none ? `<option value="">${none}</option>` : '') + PLACES.map((p, i) => `<option value="${i}">${esc(p[0])}</option>`).join('');
+$('place').innerHTML = placeOpts();
 $('place').value = store.get('place', '0');
 $('coords').value = store.get('coords', '');
-$('place').addEventListener('change', () => store.set('place', $('place').value));
+$('place').addEventListener('change', () => { store.set('place', $('place').value); $('coords').value = ''; store.set('coords', ''); });
 $('coords').addEventListener('change', () => store.set('coords', $('coords').value));
 $('spd').addEventListener('input', () => $('spdV').textContent = $('spd').value);
-$('drive').addEventListener('click', () => {
-  if (driveT) return stopDrive();
-  ang = 0; along = 0; stepDrive();
-  driveT = setInterval(stepDrive, 3000);
-  $('drive').textContent = '■ Parar';
-});
+$('drive').addEventListener('click', () => { if (driveT) return stopDrive(); ang = 0; along = 0; stepDrive(); driveT = setInterval(stepDrive, 3000); $('drive').textContent = '■ Parar'; });
 $('toggleOnline').addEventListener('click', async () => {
   const cur = S?.bots.find(b => b.id === bot);
   if (cur?.online) return act('online', { on: false }, 'Desconectado');
-  if (cur && cur.lat == null) {
-    const [lat, lng] = center();
-    return act('pos', { lat, lng, h: 0, v: 0 }, 'Conectado y puesto en el mapa 📍');
-  }
+  if (cur && cur.lat == null) { const [lat, lng] = center(); return act('pos', { lat, lng, h: 0, v: 0 }, 'Conectado y en el mapa 📍'); }
   act('online', { on: true }, 'Conectado 🟢');
 });
 function placeAll() {
-  const [lat0, lng0] = center();
-  const spots = [[0.25, 0.1], [-0.2, 0.3], [0.1, -0.35]];
+  const [lat0, lng0] = center(), spots = [[0.25, 0.1], [-0.2, 0.3], [0.1, -0.35]];
   (async () => {
     busy = true;
-    try {
-      for (let i = 0; i < S.bots.length; i++) {
-        const [lat, lng] = offsetPoint([lat0, lng0], ...spots[i % 3]);
-        await dev('pos', { bot: S.bots[i].id, lat, lng, h: 0, v: 0 });
-      }
-      toast('Los 3 bots están a tu lado y conectados 🟢');
-    } catch (e) { toast(cleanError(e), true); }
-    busy = false;
-    refresh();
+    try { for (let i = 0; i < S.bots.length; i++) { const [lat, lng] = offsetPoint([lat0, lng0], ...spots[i % 3]); await dev('pos', { bot: S.bots[i].id, lat, lng, h: 0, v: 0 }); } toast('Los bots están a tu lado y conectados 🟢'); }
+    catch (e) { toast(cleanError(e), true); }
+    busy = false; refresh();
   })();
 }
-$('allHere').addEventListener('click', () => {
-  if (!S) return;
-  if (!navigator.geolocation || $('coords').value) return placeAll();
-  navigator.geolocation.getCurrentPosition(p => {
-    $('coords').value = p.coords.latitude.toFixed(6) + ', ' + p.coords.longitude.toFixed(6);
-    store.set('coords', $('coords').value);
-    placeAll();
-  }, () => placeAll(), { enableHighAccuracy: true, timeout: 8000 });
-});
-$('once').addEventListener('click', () => {
-  if (driveT) stopDrive();
-  const [lat, lng] = center();
-  act('pos', { lat, lng, h: 0, v: 0 }, 'Bot colocado en el mapa 📍');
-});
-
+function myPos(then) {
+  if (!navigator.geolocation) return toast('Este navegador no da la ubicación', true);
+  toast('Buscando tu ubicación…');
+  navigator.geolocation.getCurrentPosition(p => { setCenter(p.coords.latitude, p.coords.longitude); toast('Ubicación puesta 📍'); then && then(); },
+    () => { toast('Sin permiso de ubicación', true); then && then(); }, { enableHighAccuracy: true, timeout: 10000 });
+}
+$('here').addEventListener('click', () => myPos());
+$('allHere').addEventListener('click', () => S && placeAll());
+$('once').addEventListener('click', () => { if (driveT) stopDrive(); const [lat, lng] = center(); act('pos', { lat, lng, h: 0, v: 0 }, 'Bot aparcado 📍'); });
 $('kinds').innerHTML = KINDS.map(k => `<button data-kind="${k[0]}">${k[1]}</button>`).join('');
 $('kinds').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
-  const [n, ea] = $('offset').value.split(',').map(Number);
-  const [lat, lng] = offsetPoint(center(), n, ea);
+  const [n, ea] = $('offset').value.split(',').map(Number); const [lat, lng] = offsetPoint(center(), n, ea);
   act('report', { kind: b.dataset.kind, lat, lng }, 'Aviso creado ⚠️');
 });
 $('clearReports').addEventListener('click', () => act('reports_clear', {}, 'Avisos de bots borrados'));
-
 document.addEventListener('click', e => {
   const b = e.target.closest('button[data-a]'); if (!b) return;
   const a = b.dataset.a;
-  const msgs = {
-    friend: r => ({ request: 'Solicitud enviada 👋', accept: 'Ahora sois amigos 🤝', remove: 'Amistad quitada' })[b.dataset.mode],
-    rafaga: '💡 Ráfagas enviadas', invite: r => '🏁 Te ha invitado a la caravana ' + (r?.room || ''),
-    room_join: 'Se ha unido a tu caravana 🏁', room_leave: 'Ha salido de la caravana',
-    crew_join: 'Se ha unido a tu escudería 🛡️', crew_leave: 'Ha salido de la escudería', kdd_join: 'Apuntado a la KDD ✅',
-  };
+  const msgs = { friend: () => ({ request: 'Solicitud enviada 👋', accept: 'Ahora sois amigos 🤝', remove: 'Amistad quitada' })[b.dataset.mode],
+    rafaga: '💡 Ráfagas enviadas', invite: r => '🏁 Te ha invitado a la caravana ' + (r?.room || ''), room_join: 'Se ha unido a tu caravana 🏁',
+    room_leave: 'Ha salido de la caravana', crew_join: 'Se ha unido a tu escudería 🛡️', crew_leave: 'Ha salido de la escudería', kdd_join: 'Apuntado a la KDD ✅' };
   act(a, { mode: b.dataset.mode, kdd: b.dataset.kdd }, msgs[a] || 'Hecho');
 });
-$('kddNew').addEventListener('click', () => {
-  const [lat, lng] = center();
-  act('kdd', { title: $('kddTitle').value, minutes: +$('kddMin').value, lat, lng, place: PLACES[+$('place').value]?.[0] }, 'KDD creada 🤝');
+$('kddNew').addEventListener('click', () => { const [lat, lng] = center(); act('kdd', { title: $('kddTitle').value, minutes: +$('kddMin').value, lat, lng, place: centerName() }, 'KDD creada 🤝'); });
+$('push').addEventListener('click', () => act('push_test', { text: $('pushText').value }, r => r?.moviles ? '🔔 Push enviada a ' + r.moviles + (r.moviles == 1 ? ' móvil' : ' móviles') : 'No tienes ningún móvil con push: inicia sesión en la app'));
+function confirmBtn(btn, label, run) {
+  if (btn.dataset.sure) { delete btn.dataset.sure; btn.textContent = label; run(); }
+  else { btn.dataset.sure = 1; btn.textContent = '¿Seguro? Toca otra vez'; setTimeout(() => { delete btn.dataset.sure; btn.textContent = label; }, 4000); }
+}
+$('reset').addEventListener('click', () => confirmBtn($('reset'), 'Borrar todo lo de los bots', () => act('reset', {}, 'Todo limpio 🧹')));
+
+// ---------------------------------------------------------------- lo nuevo
+$('rDest').innerHTML = placeOpts();
+$('rDest').value = '5';
+$('rStop1').innerHTML = placeOpts('Sin parada 1'); $('rStop2').innerHTML = placeOpts('Sin parada 2');
+const plc = i => { const p = PLACES[+i]; return { name: p[0], label: p[0], lat: p[1], lng: p[2], kind: 'venue' }; };
+$('rGo').addEventListener('click', () => {
+  const stops = [$('rStop1').value, $('rStop2').value].filter(v => v !== '').map(plc);
+  act('b_route', { place: plc($('rDest').value), mode: $('rMode').value, stops }, r => '🏁 Destino marcado en la caravana ' + (r?.room || ''));
 });
-$('push').addEventListener('click', () => act('push_test', { text: $('pushText').value },
-  r => r?.moviles ? '🔔 Push enviada a ' + r.moviles + (r.moviles == 1 ? ' móvil' : ' móviles') : 'No tienes ningún móvil con push: abre la build-32 e inicia sesión'));
-$('reset').addEventListener('click', () => {
-  if ($('reset').dataset.sure) { delete $('reset').dataset.sure; $('reset').textContent = 'Borrar todo lo de los bots'; act('reset', {}, 'Todo limpio 🧹'); }
-  else { $('reset').dataset.sure = 1; $('reset').textContent = '¿Seguro? Toca otra vez para borrar'; setTimeout(() => { delete $('reset').dataset.sure; $('reset').textContent = 'Borrar todo lo de los bots'; }, 4000); }
+$('rClear').addEventListener('click', () => act('b_route_clear', {}, 'Destino quitado'));
+$('tramo').innerHTML = TRAMOS.map(t => `<option>${esc(t)}</option>`).join('');
+$('bRide').addEventListener('click', () => act('b_ride', { tramo: $('tramo').value }, r => '🏁 Salida publicada: ' + (r?.tramo || '')));
+$('bComment').addEventListener('click', () => act('b_comment', { tramo: $('tramo').value, rating: $('stars').value, body: $('cBody').value || '¡Brutal! 🔥' }, '💬 Opinión publicada'));
+$('medal').innerHTML = MEDALS.map(m => `<option value="${m[0]}">${esc(m[1])}</option>`).join('');
+$('bMedal').addEventListener('click', () => act('b_medal', { code: $('medal').value }, '🏅 Medalla dada'));
+$('swatches').innerHTML = COLORS.map(c => `<button class="sw" data-c="${c}" style="background:${c}" aria-pressed="${c === skinColor}" aria-label="${c}"></button>`).join('');
+$('swatches').addEventListener('click', e => { const b = e.target.closest('.sw'); if (!b) return; skinColor = b.dataset.c; document.querySelectorAll('.sw').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+$('bSkinGo').addEventListener('click', () => act('b_skin', { skin: $('bSkin').value, color: skinColor }, '🎨 Skin puesta: la verás en su próxima posición'));
+$('bRef').addEventListener('click', () => act('me_referral', {}, r => ({ ok: '🎉 ¡Hecho! Amigos y XP repartida', ya_invitado: 'Ya dijiste quién te invitó', cuenta_antigua: 'Tu cuenta tiene más de 7 días', sin_perfil: 'Falta tu perfil' })[r?.result] || ('Resultado: ' + (r?.result || '?'))));
+
+// ---------------------------------------------------------------- zonas
+let map, zLayer, botLayer, centerMk;
+const KX = 85276.3, KY = 110574, HS = 600;
+function hexPoly(zone) {
+  const [q, r] = zone.split(':').map(Number);
+  const x = HS * Math.sqrt(3) * (q + r / 2), y = HS * 1.5 * r;
+  const pts = [];
+  for (let i = 0; i < 6; i++) { const a = Math.PI / 180 * (60 * i - 30); pts.push([(y + HS * Math.sin(a)) / KY, (x + HS * Math.cos(a)) / KX]); }
+  return pts;
+}
+function ensureMap() {
+  if (map || !window.L) return;
+  map = L.map('zmap', { zoomControl: false }).setView(center(), 13);
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { maxZoom: 19, subdomains: 'abcd', attribution: '© OpenStreetMap · © CARTO' }).addTo(map);
+  zLayer = L.layerGroup().addTo(map); botLayer = L.layerGroup().addTo(map);
+  map.on('click', e => { setCenter(e.latlng.lat, e.latlng.lng); drawCenter(); toast('Punto elegido 📍'); });
+}
+function drawCenter() {
+  if (!map) return;
+  const c = center();
+  if (centerMk) centerMk.setLatLng(c); else centerMk = L.circleMarker(c, { radius: 7, color: '#fff', weight: 3, fillColor: '#ff6a1a', fillOpacity: 1 }).addTo(map).bindTooltip('Punto de referencia');
+}
+async function loadZones() {
+  try { Z = await dev('zones'); renderZones(); } catch (e) { toast(cleanError(e), true); }
+}
+function renderZones() {
+  ensureMap(); if (!Z) return;
+  const byId = Object.fromEntries(Z.crews.map(c => [c.id, c]));
+  if (map) {
+    zLayer.clearLayers();
+    for (const z of Z.zones) {
+      const c = byId[z.crew]; if (!c) continue;
+      const mine = Z.admin_crew === z.crew;
+      L.polygon(hexPoly(z.zone), { color: mine ? '#fff' : c.color, weight: mine ? 2.5 : 1.2, fillColor: c.color, fillOpacity: Math.min(0.62, 0.18 + z.points / 120) })
+        .bindTooltip(`${c.flag} ${esc(c.name)} · ${z.points} pts${z.runner ? ' (2º: ' + z.runner + ')' : ''}`).addTo(zLayer);
+    }
+    botLayer.clearLayers();
+    (S?.bots || []).forEach((b, i) => {
+      if (b.lat == null) return;
+      L.marker([b.lat, b.lng], { icon: L.divIcon({ className: '', html: `<div class="botpin" style="background:${BOTCOL[i % 4]}">${esc((b.name || '?').replace(/[^\p{L}]/gu, '').charAt(0))}</div>`, iconSize: [26, 26], iconAnchor: [13, 13] }) })
+        .bindTooltip(esc(b.name)).addTo(botLayer);
+    });
+    drawCenter();
+  }
+  const botOpts = (S?.bots || []);
+  $('crews').innerHTML = Z.crews.length ? Z.crews.map(c => `
+    <div class="crew">
+      <span class="dot" style="background:${esc(c.color)}"></span>
+      <div style="flex:1">
+        <b>${esc(c.flag)} ${esc(c.name)}</b> <span class="pill">${c.zones} zonas</span> ${Z.admin_crew === c.id ? '<span class="pill ok">la tuya</span>' : ''}
+        <div class="hint" style="margin:2px 0 0">Código: <b style="color:var(--ink)">${esc(c.code)}</b></div>
+        <div>${c.members.map(m => `<span class="member">${m.bot ? '🤖' : '👤'} @${esc(m.username)}${m.role === 'jefe' ? ' 👑' : ''}</span>`).join('')}</div>
+      </div>
+      <button class="sm" data-crew="${esc(c.id)}">Meter al bot</button>
+    </div>`).join('') + `<div class="crew"><div style="flex:1" class="hint">Sacar al bot seleccionado de su escudería</div><button class="sm dan" data-crew="">Sacarlo</button></div>`
+    : '<p class="empty">No hay escuderías.</p>';
+}
+$('crews').addEventListener('click', e => {
+  const b = e.target.closest('button[data-crew]'); if (!b) return;
+  const name = S?.bots.find(x => x.id === bot)?.name || 'el bot';
+  act('crew_set', { crew: b.dataset.crew }, b.dataset.crew ? `🛡️ ${name} cambia de escudería` : `${name} sin escudería`).then(loadZones);
+});
+$('zSeed').addEventListener('click', () => { const [lat, lng] = center(); act('zones_seed', { lat, lng, km: +$('zKm').value, free_m: +$('zFree').value }, r => `🗺️ ${r?.seeded || 0} zonas sembradas`).then(() => { loadZones(); map && map.setView(center(), 13); }); });
+$('zClear').addEventListener('click', () => confirmBtn($('zClear'), 'Borrar zonas de prueba', () => act('zones_clear', {}, 'Zonas de prueba borradas').then(loadZones)));
+$('cNew').addEventListener('click', () => act('crew_new', { name: $('cName').value, flag: $('cFlag').value || '🏁', color: $('cColor').value }, '🛡️ Escudería fundada').then(loadZones));
+
+// ---------------------------------------------------------------- moderación
+async function loadMod() { try { MOD = await dev('mod_list'); renderMod(); } catch (e) { toast(cleanError(e), true); } }
+function renderMod() {
+  if (!MOD) return;
+  const pend = MOD.reports.filter(r => r.status === 'pendiente');
+  const badge = $('modBadge'); badge.hidden = !pend.length; badge.textContent = pend.length;
+  let html = '';
+  if (modTab === 'soporte') {
+    html = MOD.support.length ? MOD.support.map(s => `<div class="rep"><div class="row" style="justify-content:space-between"><b style="flex:none">📮 ${esc(s.topic)}</b><span class="hint" style="margin:0;flex:none">@${esc(s.user || '?')} · ${ago(s.created_at)}</span></div><div class="snap">${esc(s.message)}</div></div>`).join('') : '<p class="empty">Buzón vacío 📭</p>';
+  } else if (modTab === 'baneados') {
+    html = MOD.banned.length ? MOD.banned.map(u => `<div class="rep row"><b style="flex:2 1 160px">🚫 @${esc(u.username)}</b><button class="sm" data-unban="${esc(u.id)}">Quitar baneo</button></div>`).join('') : '<p class="empty">Nadie baneado 😇</p>';
+  } else {
+    const list = modTab === 'pendiente' ? pend : MOD.reports;
+    html = list.length ? list.map(r => `
+      <div class="rep">
+        <div class="row" style="justify-content:space-between">
+          <b style="flex:none">${RKIND[r.kind] || r.kind} · ${esc(REASONS[r.reason] || r.reason)}</b>
+          <span class="pill ${r.status === 'pendiente' ? 'warn' : r.status === 'revisada' ? 'ok' : ''}" style="flex:none">${esc(r.status)}</span>
+        </div>
+        <div class="hint" style="margin:4px 0 0">@${esc(r.reporter || '?')} denuncia a <b style="color:var(--ink)">@${esc(r.target_name || '?')}</b> · ${ago(r.created_at)}${r.times > 1 ? ` · <span class="pill bad">${r.times} denuncias</span>` : ''}${r.target_banned ? ' · <span class="pill bad">baneado</span>' : ''}</div>
+        ${r.snapshot ? `<div class="snap">${esc(r.snapshot)}</div>` : ''}
+        ${r.photo ? `<img src="${SB}/storage/v1/object/public/photos/${esc(r.photo)}" alt="Foto denunciada" loading="lazy">` : ''}
+        ${r.details ? `<div class="hint">Detalles: ${esc(r.details)}</div>` : ''}
+        <div class="row" style="margin-top:10px">
+          ${r.hidden === false ? `<button class="sm" data-hide="${esc(r.kind)}|${esc(r.ref)}|true">🙈 Ocultar</button>` : ''}
+          ${r.hidden === true ? `<button class="sm" data-hide="${esc(r.kind)}|${esc(r.ref)}|false">👁️ Volver a mostrar</button>` : ''}
+          ${r.status === 'pendiente' ? `<button class="sm ok" data-st="${esc(r.id)}|revisada">✅ Revisada</button><button class="sm" data-st="${esc(r.id)}|descartada">Descartar</button>` : `<button class="sm ghost" data-st="${esc(r.id)}|pendiente">Reabrir</button>`}
+          ${r.target_banned ? `<button class="sm" data-unban="${esc(r.target)}">Quitar baneo</button>` : `<button class="sm dan" data-ban="${esc(r.target)}">🚫 Banear</button>`}
+        </div>
+      </div>`).join('') : `<p class="empty">${modTab === 'pendiente' ? 'Nada pendiente 🎉' : 'Sin denuncias todavía'}</p>`;
+  }
+  $('modList').innerHTML = html;
+}
+segment('modseg', 'm', m => { modTab = m; renderMod(); });
+$('modList').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  try {
+    if (b.dataset.hide) { const [k, ref, h] = b.dataset.hide.split('|'); await dev('mod_hide', { kind: k, ref, hidden: h === 'true' }); toast(h === 'true' ? 'Oculto 🙈' : 'Visible otra vez'); }
+    else if (b.dataset.st) { const [id, st] = b.dataset.st.split('|'); await dev('mod_set', { id, status: st }); toast('Marcada como ' + st); }
+    else if (b.dataset.ban) { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = '¿Seguro? Toca otra vez'; return; } await dev('mod_ban', { user: b.dataset.ban, ban: true }); toast('🚫 Baneado: ya no puede entrar'); }
+    else if (b.dataset.unban) { await dev('mod_ban', { user: b.dataset.unban, ban: false }); toast('Baneo quitado'); }
+    else return;
+    loadMod();
+  } catch (err) { toast(cleanError(err), true); }
 });
 
-const t0 = store.get('tab', 'chat');
-document.querySelector(`#tabs button[data-t="${t0}"]`)?.click();
+// ---------------------------------------------------------------- panel
+async function loadStats() { try { STATS = await dev('stats'); renderStats(); } catch (e) { toast(cleanError(e), true); } }
+const kpi = (v, l) => `<div class="kpi"><b>${esc(v)}</b><small>${esc(l)}</small></div>`;
+function renderStats() {
+  const s = STATS; if (!s) return;
+  $('kUsers').innerHTML = kpi(s.users, 'usuarios') + kpi(s.users_24h, 'nuevos hoy') + kpi(s.users_7d, 'nuevos en 7 días') + kpi(s.active_24h, 'entraron hoy') + kpi(s.push, 'móviles con push');
+  $('kAct').innerHTML = kpi(s.rides, 'salidas') + kpi(s.rides_24h, 'salidas hoy') + kpi(s.msgs_24h, 'mensajes hoy') + kpi(s.kdds_next, 'KDDs próximas') + kpi(s.reports_live, 'avisos activos')
+    + kpi(s.photos, 'fotos') + kpi(s.comments, 'opiniones') + kpi(s.crews, 'escuderías') + kpi(s.zones, 'zonas con dueño') + kpi(s.pending_mod, 'denuncias pendientes');
+  $('orsN').textContent = s.ors_today; $('orsRej').textContent = s.ors_rejected_today;
+  $('orsBar').style.width = Math.min(100, s.ors_today / 20) + '%';
+  const days = s.ors_7d || [], mx = Math.max(10, ...days.map(d => d.n));
+  $('orsSpark').innerHTML = days.length ? days.map(d => `<div style="height:${Math.max(3, d.n / mx * 100)}%" title="${d.n}"><span>${new Date(d.day).toLocaleDateString('es-ES', { weekday: 'narrow' })}</span></div>`).join('') : '<p class="hint">Aún no hay datos de días anteriores.</p>';
+  const fresh = (d, maxH) => d && (Date.now() - new Date(d)) / 3600e3 <= maxH ? 'ok' : 'bad';
+  $('kData').innerHTML = [
+    ['⛽ Gasolineras', `${s.fuel_count} · ${ago(s.fuel_updated)}`, fresh(s.fuel_updated, 2)],
+    ['🚧 Incidencias DGT', `${s.incidents} activas · ${ago(s.incidents_updated)}`, fresh(s.incidents_updated, 0.5)],
+    ['📸 Radares', ago(s.radars_updated), fresh(s.radars_updated, 30)],
+    ['🚦 Límites guardados', String(s.speed_cache), 'ok'],
+    ['💾 Base de datos', s.db_size, 'ok'],
+  ].map(([a, b, c]) => `<div><span>${a}</span><span><span class="pill ${c}">${c === 'ok' ? 'OK' : 'revisar'}</span> ${esc(b)}</span></div>`).join('');
+  $('kCron').innerHTML = (s.cron || []).map(c => `<div><span>${esc(c.name)} <span class="hint" style="margin:0">(${esc(c.schedule)})</span></span><span>${c.fails_24h ? `<span class="pill bad">${c.fails_24h} fallos</span>` : '<span class="pill ok">OK</span>'} ${ago(c.last)}</span></div>`).join('');
+}
 
-// ---------- arranque
+// ---------------------------------------------------------------- navegación
+function go(v) {
+  view = v; store.set('view', v);
+  document.querySelectorAll('#nav button').forEach(x => x.setAttribute('aria-selected', x.dataset.v === v));
+  document.querySelectorAll('.view').forEach(x => x.classList.toggle('on', x.id === 'v-' + v));
+  if (v === 'zonas') { setTimeout(() => { ensureMap(); map && map.invalidateSize(); loadZones(); }, 50); }
+  if (v === 'mod') loadMod();
+  if (v === 'panel') loadStats();
+  window.scrollTo({ top: 0 });
+}
+$('nav').addEventListener('click', e => { const b = e.target.closest('button'); if (b) go(b.dataset.v); });
+document.querySelector(`#botseg button[data-s="${store.get('sub', 'chat')}"]`)?.click();
+
+// ---------------------------------------------------------------- arranque
 let poll;
 async function start() {
-  if (!KEY) { $('nocon').style.display = 'block'; $('status').innerHTML = '<span>Falta el código de acceso</span>'; return; }
+  if (!KEY) { document.body.classList.remove('in'); return; }
   $('noconText').textContent = 'Conectando…';
   await refresh();
+  if (!document.body.classList.contains('in')) return;
+  go(store.get('view', 'bots'));
+  dev('mod_list').then(m => { MOD = m; renderMod(); }).catch(() => {});
   clearInterval(poll);
-  poll = setInterval(() => { if (!document.hidden && !busy && KEY) refresh(); }, 4000);
+  poll = setInterval(() => {
+    if (document.hidden || busy || !KEY) return;
+    if (view === 'bots' || view === 'zonas') refresh();
+    if (view === 'panel') loadStats();
+  }, 5000);
 }
-$('login').addEventListener('submit', e => {
-  e.preventDefault();
-  KEY = $('key').value.trim(); store.set('key', KEY); $('key').value = '';
-  start();
-});
-$('logout').addEventListener('click', () => {
-  KEY = ''; store.set('key', ''); clearInterval(poll); S = null;
-  document.body.classList.remove('in'); $('nocon').style.display = 'block';
-  $('noconText').textContent = 'Sesión cerrada.';
-});
-$('here').addEventListener('click', () => {
-  if (!navigator.geolocation) return toast('Este navegador no da la ubicación', true);
-  toast('Buscando tu ubicación…');
-  navigator.geolocation.getCurrentPosition(p => {
-    $('coords').value = p.coords.latitude.toFixed(6) + ', ' + p.coords.longitude.toFixed(6);
-    store.set('coords', $('coords').value);
-    toast('Ubicación puesta 📍');
-  }, () => toast('No me has dado permiso de ubicación', true), { enableHighAccuracy: true, timeout: 10000 });
-});
+$('login').addEventListener('submit', e => { e.preventDefault(); KEY = $('key').value.trim(); store.set('key', KEY); $('key').value = ''; start(); });
+$('logout').addEventListener('click', () => { KEY = ''; store.set('key', ''); clearInterval(poll); S = null; document.body.classList.remove('in'); $('noconText').textContent = 'Sesión cerrada.'; });
 start();
 }
 </script>
 </body>
+</html>
