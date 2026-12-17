@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#ff6a1a">
+<title>Tribo · Consola de pruebas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f5f7,#0e1013);--card:light-dark(#ffffff,#171a1f);--card2:light-dark(#eceef2,#20242b);--ink:light-dark(#111418,#f2f4f7);--mut:light-dark(#5b6470,#9aa3ad);--line:light-dark(#dde1e7,#2a2f37);--acc:#ff6a1a;--acc2:#e8450a;--ok:#1fbf86;--bad:#e5484d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 14px;background:var(--card2);font-weight:600}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.pri{background:var(--acc);color:#fff}button.dan{background:transparent;border:1.5px solid var(--bad);color:var(--bad)}
+button:disabled{opacity:.45;cursor:default}
+input,select,textarea{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:16px;min-height:44px;width:100%}
+h2{font-size:15px;margin:0 0 8px;color:var(--mut);font-weight:600}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#top{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;padding:16px 16px 14px}
+#top h1{margin:0;font-size:32px;line-height:1.05;font-weight:800}
+#top p{margin:4px 0 0;opacity:.92;font-size:15px}
+#status{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+#status span{background:rgba(0,0,0,.22);border-radius:999px;padding:3px 10px;font-size:13px;font-weight:600}
+</style>
+<header id="top">
+  <h1>Consola de Tribo</h1>
+  <p>Maneja a tus colegas de prueba y mándate mensajes, avisos e invitaciones sin un segundo móvil.</p>
+  <div id="status"><span>Conectando con Supabase…</span></div>
+</header>
+
+<style>
+#bots{display:flex;gap:8px;overflow-x:auto;padding:12px 16px 4px}
+.bot{flex:none;display:flex;align-items:center;gap:10px;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:8px 14px 8px 8px;min-height:56px}
+.bot[aria-pressed=true]{border-color:var(--acc)}
+.av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--acc);color:#fff;font-weight:800;font-size:17px}
+.bot b{display:block;font-size:15px;line-height:1.1}.bot small{color:var(--mut);font-size:13px}
+#tabs{display:flex;gap:4px;padding:8px 16px;position:sticky;top:0;background:var(--bg);z-index:2;border-bottom:1px solid var(--line)}
+#tabs button{flex:1;background:transparent;color:var(--mut)}
+#tabs button[aria-selected=true]{background:var(--card);color:var(--ink);box-shadow:inset 0 -3px 0 var(--acc)}
+</style>
+<nav id="bots" aria-label="Colegas de prueba"></nav>
+<div id="tabs" role="tablist">
+  <button role="tab" data-t="chat" aria-selected="true">Chat</button>
+  <button role="tab" data-t="mapa" aria-selected="false">Mapa</button>
+  <button role="tab" data-t="avisos" aria-selected="false">Avisos</button>
+  <button role="tab" data-t="social" aria-selected="false">Social</button>
+</div>
+
+<style>
+main{max-width:860px;margin:0 auto;padding:12px 16px 24px}
+.pane{display:none}.pane.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1 1 140px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(150px,100%),1fr));gap:8px}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.seg button{background:var(--card2);min-height:38px;font-size:15px}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.hint{color:var(--mut);font-size:14px;margin:6px 0 0}
+#feed{height:min(52vh,460px);overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:4px 2px}
+.msg{max-width:82%;padding:8px 12px 6px;border-radius:16px;background:var(--card2);align-self:flex-start;overflow-wrap:anywhere}
+.msg.me{align-self:flex-end;background:var(--acc);color:#fff}
+.msg .who{font-size:12px;font-weight:700;color:var(--acc);display:block}
+.msg.me .who{color:#fff;opacity:.85}
+.msg time{display:block;font-size:11px;opacity:.7;text-align:right}
+#quick{display:flex;gap:6px;overflow-x:auto;padding:8px 0}
+#quick button{flex:none;min-height:38px;font-size:14px;background:var(--card2);border-radius:999px}
+#compose{display:flex;gap:8px}#compose input{flex:1}
+.empty{color:var(--mut);text-align:center;margin:auto;padding:20px}
+</style>
+<main>
+<section class="pane on" id="p-chat">
+  <div class="card">
+    <div class="seg" id="chatkind">
+      <button data-k="dm" aria-pressed="true">Privado contigo</button>
+      <button data-k="room" aria-pressed="false">Caravana</button>
+      <button data-k="crew" aria-pressed="false">Escudería</button>
+    </div>
+    <div id="feed"><p class="empty">Cargando…</p></div>
+    <div id="quick"></div>
+    <form id="compose">
+      <input id="msgText" autocomplete="off" maxlength="1000" placeholder="Escribe como el bot…">
+      <button class="pri" type="submit">Enviar</button>
+    </form>
+    <p class="hint" id="chatHint"></p>
+  </div>
+</section>
+
+<section class="pane" id="p-mapa">
+  <div class="card">
+    <h2>Dónde está el bot</h2>
+    <div class="row">
+      <select id="place"></select>
+      <input id="coords" placeholder="o pega lat, lng (de Google Maps)" inputmode="decimal">
+    </div>
+    <div class="row" style="margin-top:8px"><button id="here" type="button">📍 Usar mi ubicación ahora</button></div>
+    <p class="hint">Toca "Usar mi ubicación" para que el bot aparezca a tu lado, o pega coordenadas de Google Maps. El bot se moverá alrededor de ese punto.</p>
+  </div>
+  <div class="card">
+    <h2>Conducción simulada</h2>
+    <div class="row">
+      <label style="flex:2 1 220px">Velocidad: <b id="spdV">60</b> km/h
+        <input id="spd" type="range" min="0" max="130" step="5" value="60" style="padding:0;border:0;background:none">
+      </label>
+      <select id="shape"><option value="circle">Dando vueltas (~1 km)</option><option value="line">En línea recta hacia el norte</option></select>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <button class="pri" id="drive">▶ Empezar a conducir</button>
+      <button id="once">Ponerlo aquí parado</button>
+    </div>
+    <p class="hint" id="driveInfo">Tiene que ser tu amigo (pestaña Social) para que lo veas en el mapa de la app.</p>
+  </div>
+</section>
+
+<section class="pane" id="p-avisos">
+  <div class="card">
+    <h2>Crear aviso del bot</h2>
+    <div class="row" style="margin-bottom:10px">
+      <select id="offset">
+        <option value="0,0">Justo en el punto elegido</option>
+        <option value="0.5,0">500 m al norte</option>
+        <option value="1,0">1 km al norte</option>
+        <option value="2,0">2 km al norte</option>
+        <option value="0,1">1 km al este</option>
+        <option value="-1,0">1 km al sur</option>
+        <option value="0,-1">1 km al oeste</option>
+      </select>
+    </div>
+    <div class="grid" id="kinds"></div>
+    <p class="hint">El punto se elige en la pestaña Mapa. Los avisos de bots duran como mucho 30 minutos.</p>
+  </div>
+  <div class="card">
+    <h2>Avisos activos de los bots</h2>
+    <div id="reportList" class="hint">—</div>
+    <div class="row" style="margin-top:10px"><button class="dan" id="clearReports">Borrar todos los avisos de bots</button></div>
+  </div>
+</section>
+
+<section class="pane" id="p-social">
+  <div class="card">
+    <h2>Amistad</h2>
+    <div class="grid">
+      <button data-a="friend" data-mode="request">Enviarte solicitud</button>
+      <button data-a="friend" data-mode="accept" class="pri">Haceros amigos ya</button>
+      <button data-a="friend" data-mode="remove">Quitar amistad</button>
+      <button data-a="rafaga">💡 Darte ráfagas</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Caravana y escudería</h2>
+    <div class="grid">
+      <button data-a="invite" class="pri">Invitarte a su caravana</button>
+      <button data-a="room_join">Unirse a tu caravana</button>
+      <button data-a="room_leave">Salir de la caravana</button>
+      <button data-a="crew_join">Unirse a tu escudería</button>
+      <button data-a="crew_leave">Salir de la escudería</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2>KDD</h2>
+    <div class="row">
+      <input id="kddTitle" maxlength="60" placeholder="Título (p. ej. KDD nocturna)">
+      <select id="kddMin"><option value="30">en 30 min</option><option value="90" selected>en 1 h 30</option><option value="1440">mañana</option></select>
+      <button class="pri" id="kddNew">Crear KDD del bot</button>
+    </div>
+    <div id="kddList" style="margin-top:10px"></div>
+  </div>
+  <div class="card">
+    <h2>Notificaciones y limpieza</h2>
+    <div class="row">
+      <input id="pushText" maxlength="120" placeholder="Texto de la push de prueba">
+      <button id="push">🔔 Mandarme una push</button>
+    </div>
+    <div class="row" style="margin-top:10px"><button class="dan" id="reset">Borrar todo lo de los bots</button></div>
+    <p class="hint">Borra mensajes, avisos, KDDs y caravanas de los bots. Las amistades se quedan.</p>
+    <div class="row" style="margin-top:10px"><button id="logout" type="button">Cerrar sesión de la consola</button></div>
+  </div>
+</section>
+
+<style>
+#log{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);max-width:min(92vw,560px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:14px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
+#log.on{opacity:1}#log.bad{background:var(--bad);color:#fff}
+#nocon{display:none}
+body:not(.in) #tabs,body:not(.in) #bots,body:not(.in) .pane{display:none!important}
+</style>
+<div class="card" id="nocon">
+  <h2>Código de acceso</h2>
+  <form id="login" class="row">
+    <input id="key" type="password" autocomplete="current-password" placeholder="tribo-…" style="flex:3 1 220px">
+    <button class="pri" type="submit">Entrar</button>
+  </form>
+  <p class="hint" id="noconText">Pega el código que te pasó Claude. Se queda guardado en este navegador.</p>
+</div>
+</main>
+<div id="log" role="status" aria-live="polite"></div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const PLACES = [
+  ['Barcelona · Sagrada Família', 41.4036, 2.1744],
+  ['Sabadell', 41.5463, 2.1086],
+  ['Terrassa', 41.5632, 2.0089],
+  ['Montserrat', 41.5933, 1.8378],
+  ['Girona', 41.9794, 2.8214],
+  ['Tarragona', 41.1189, 1.2445],
+  ['Lleida', 41.6176, 0.6200],
+  ['Madrid · Sol', 40.4168, -3.7038],
+];
+const KINDS = [
+  ['vigilancia', '📸 Radar / control'], ['accidente', '💥 Accidente'], ['obras', '🚧 Obras'],
+  ['retencion', '🚗 Retención'], ['peligro', '⚠️ Peligro'], ['ciclistas', '🚴 Ciclistas'],
+];
+const QUICK = {
+  dm: ['¿Dónde estás? 📍', 'Voy de camino 🚗', 'Llego en 10 min ⏱️', 'OK 👍', '¿Salimos este finde? 🔥'],
+  room: ['Paro a repostar ⛽', 'Voy detrás 👍', 'Esperadme 🙏', 'Parada técnica 🚻', 'Radar más adelante 📸', 'Todo OK ✅'],
+  crew: ['¿Salida este finde? 🏁', 'Hoy ruedo yo 🚗', 'A por esa zona 🛡️', '¡Vamos! 🔥'],
+};
+const FRIEND = { amigos: 'Amigos ✅', pendiente_tuya: 'Te ha enviado solicitud', pendiente_bot: 'Le enviaste solicitud', no: 'No sois amigos' };
+
+let S = null, bot = null, kind = 'dm', tab = 'chat', busy = false, lastMsgId = 0;
+const store = { get(k, d) { try { const v = localStorage.getItem('tribo-console-' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+                set(k, v) { try { localStorage.setItem('tribo-console-' + k, JSON.stringify(v)); } catch {} } };
+
+// ---------- avisos en pantalla
+let logT;
+function toast(text, bad) {
+  const l = $('log'); l.textContent = text; l.className = 'on' + (bad ? ' bad' : '');
+  clearTimeout(logT); logT = setTimeout(() => l.className = '', 2600);
+}
+
+// ---------- llamada a la base de datos (Supabase, función protegida con el código)
+const SB = 'https://rfjksqlqllbzalqrljlq.supabase.co';
+const PUB = 'sb_publishable_vWldY-WlepEg5RTiJwE0ZA_OMrzaFQ0';
+let KEY = store.get('key', '');
+function cleanError(e) {
+  const s = String(e?.message || e || '');
+  return s.length > 200 ? 'Error al hablar con el servidor' : (s || 'Error');
+}
+async function dev(action, payload = {}) {
+  if (!KEY) throw new Error('Falta el código de acceso');
+  let res;
+  try {
+    res = await fetch(SB + '/rest/v1/rpc/dev_console', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: PUB },
+      body: JSON.stringify({ p_key: KEY, p_action: action, p: payload }),
+    });
+  } catch { throw new Error('Sin conexión'); }
+  const data = await res.json().catch(() => null);
+  if (!res.ok) throw new Error(data?.message || 'Error ' + res.status);
+  if (data && data.error) { const e = new Error(data.error); e.auth = /código/i.test(data.error); throw e; }
+  return data;
+}
+async function act(action, payload = {}, ok) {
+  if (busy && action !== 'pos') return;
+  busy = action !== 'pos';
+  try {
+    const r = await dev(action, { bot, ...payload });
+    if (ok) toast(typeof ok === 'function' ? ok(r) : ok);
+    await refresh();
+    return r;
+  } catch (e) { toast(cleanError(e), true); }
+  finally { if (action !== 'pos') busy = false; }
+}
+
+// ---------- estado
+async function refresh() {
+  try {
+    S = await dev('state');
+    $('nocon').style.display = 'none';
+    document.body.classList.add('in');
+    if (!bot && S.bots.length) bot = store.get('bot', S.bots[0].id);
+    if (!S.bots.some(b => b.id === bot)) bot = S.bots[0]?.id;
+    render();
+  } catch (e) {
+    $('nocon').style.display = 'block';
+    document.body.classList.remove('in');
+    $('noconText').textContent = cleanError(e) + (e.auth ? '. Pega el código correcto.' : '');
+  }
+}
+
+function render() {
+  const a = S.admin || {};
+  $('status').innerHTML = [
+    a.username ? 'Tú: @' + esc(a.username) : 'Sin cuenta',
+    a.push ? '🔔 Push en ' + a.push + (a.push == 1 ? ' móvil' : ' móviles') : '🔕 Sin push (instala la build-32)',
+    a.room ? '🏁 Caravana ' + esc(a.room) : 'Sin caravana',
+    a.crew_name ? '🛡️ ' + esc(a.crew_name) : 'Sin escudería',
+  ].map(t => `<span>${t}</span>`).join('');
+
+  $('bots').innerHTML = S.bots.map(b => `
+    <button class="bot" data-id="${esc(b.id)}" aria-pressed="${b.id === bot}">
+      <span class="av">${esc((b.name || b.username).charAt(0))}</span>
+      <span><b>${esc(b.name)}</b><small>${esc(FRIEND[b.friend] || '')}${b.in_room ? ' · en tu caravana' : ''}</small></span>
+    </button>`).join('');
+
+  renderChat();
+  const rs = S.reports || [];
+  $('reportList').innerHTML = rs.length ? rs.map(r => {
+    const k = KINDS.find(x => x[0] === r.kind);
+    const mins = Math.max(0, Math.round((new Date(r.expires_at) - Date.now()) / 60000));
+    return `<div>${esc(k ? k[1] : r.kind)} · ${Number(r.lat).toFixed(4)}, ${Number(r.lng).toFixed(4)} · caduca en ${mins} min</div>`;
+  }).join('') : 'Ninguno ahora mismo.';
+  const ks = S.kdds || [];
+  $('kddList').innerHTML = ks.length ? ks.map(k => {
+    const d = new Date(k.starts_at);
+    const when = d.toLocaleString('es-ES', { weekday: 'short', hour: '2-digit', minute: '2-digit' });
+    return `<div class="row" style="align-items:center;margin-top:6px"><span style="flex:3 1 200px">🤝 ${esc(k.title)} · ${esc(when)}</span>
+      <button data-kdd="${esc(k.id)}" data-a="kdd_join">Apuntar al bot</button></div>`;
+  }).join('') : '<p class="hint">No hay KDDs próximas tuyas ni de los bots.</p>';
+}
+
+function botName(id) {
+  if (S?.admin?.id === id) return 'Tú';
+  return S?.bots.find(b => b.id === id)?.name || 'Alguien';
+}
+
+function renderChat() {
+  if (!S) return;
+  const a = S.admin;
+  let list = [];
+  if (kind === 'dm') list = S.messages.filter(m => m.kind === 'dm' && m.thread.split(':').includes(bot));
+  if (kind === 'room') list = S.messages.filter(m => m.kind === 'room');
+  if (kind === 'crew') list = S.messages.filter(m => m.kind === 'crew');
+  const hint = kind === 'dm'
+    ? (S.bots.find(b => b.id === bot)?.friend === 'amigos' ? '' : 'Primero haceos amigos (pestaña Social) para poder escribiros.')
+    : kind === 'room' ? (a.room ? (S.bots.find(b => b.id === bot)?.in_room ? '' : 'El bot no está en tu caravana: únelo en Social.') : 'Crea una caravana en la app primero.')
+    : (a.crew ? (S.bots.find(b => b.id === bot)?.in_crew ? '' : 'El bot no está en tu escudería: únelo en Social.') : 'Crea una escudería en la app primero.');
+  $('chatHint').textContent = hint;
+  const feed = $('feed');
+  const atBottom = feed.scrollHeight - feed.scrollTop - feed.clientHeight < 60;
+  const newest = list.length ? list[list.length - 1].id : 0;
+  feed.innerHTML = list.length ? list.map(m => {
+    const mine = m.sender === bot;
+    const t = new Date(m.created_at).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+    return `<div class="msg${mine ? ' me' : ''}"><span class="who">${esc(botName(m.sender))}</span>${esc(m.body)}<time>${t}${m.quick ? ' ⚡' : ''}</time></div>`;
+  }).join('') : '<p class="empty">Sin mensajes todavía. ¡Escribe algo!</p>';
+  if (atBottom || newest !== lastMsgId) feed.scrollTop = feed.scrollHeight;
+  lastMsgId = newest;
+  $('quick').innerHTML = QUICK[kind].map(q => `<button type="button" data-q="${esc(q)}">${esc(q)}</button>`).join('');
+}
+
+// ---------- posición del bot
+function center() {
+  const c = $('coords').value.match(/(-?\d+(?:\.\d+)?)\s*[, ]\s*(-?\d+(?:\.\d+)?)/);
+  if (c) return [parseFloat(c[1]), parseFloat(c[2])];
+  const p = PLACES[+$('place').value] || PLACES[0];
+  return [p[1], p[2]];
+}
+function offsetPoint([lat, lng], dN, dE) {
+  return [lat + dN / 110.574, lng + dE / (111.32 * Math.cos(lat * Math.PI / 180))];
+}
+
+let driveT = null, ang = 0, along = 0;
+function stepDrive() {
+  const v = +$('spd').value;
+  const [lat0, lng0] = center();
+  const dt = 3; // segundos entre posiciones
+  const dKm = v / 3600 * dt;
+  let lat, lng, h;
+  if ($('shape').value === 'circle') {
+    const R = 0.6; // km
+    ang += dKm / R;
+    [lat, lng] = offsetPoint([lat0, lng0], R * Math.cos(ang), R * Math.sin(ang));
+    h = (ang * 180 / Math.PI + 90) % 360;
+  } else {
+    along += dKm;
+    [lat, lng] = offsetPoint([lat0, lng0], along, 0);
+    h = 0;
+  }
+  $('driveInfo').textContent = `Enviando posición: ${lat.toFixed(5)}, ${lng.toFixed(5)} · ${v} km/h`;
+  dev('pos', { bot, lat, lng, h, v }).catch(e => { toast(cleanError(e), true); stopDrive(); });
+}
+function stopDrive() {
+  clearInterval(driveT); driveT = null;
+  $('drive').textContent = '▶ Empezar a conducir';
+  $('driveInfo').textContent = 'Parado. En la app desaparece del mapa al rato sin recibir posición.';
+}
+
+// ---------- eventos
+$('bots').addEventListener('click', e => {
+  const b = e.target.closest('.bot'); if (!b) return;
+  bot = b.dataset.id; store.set('bot', bot); if (driveT) stopDrive(); render();
+});
+$('tabs').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  tab = b.dataset.t; store.set('tab', tab);
+  document.querySelectorAll('#tabs button').forEach(x => x.setAttribute('aria-selected', x === b));
+  document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + tab));
+});
+$('chatkind').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  kind = b.dataset.k;
+  document.querySelectorAll('#chatkind button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  renderChat();
+});
+async function sendMsg(text, quick) {
+  if (!text.trim()) return;
+  await act('send', { kind, text, quick });
+}
+$('compose').addEventListener('submit', async e => {
+  e.preventDefault();
+  const t = $('msgText').value; $('msgText').value = '';
+  await sendMsg(t, false);
+});
+$('quick').addEventListener('click', e => { const b = e.target.closest('button'); if (b) sendMsg(b.dataset.q, true); });
+
+$('place').innerHTML = PLACES.map((p, i) => `<option value="${i}">${esc(p[0])}</option>`).join('');
+$('place').value = store.get('place', '0');
+$('coords').value = store.get('coords', '');
+$('place').addEventListener('change', () => store.set('place', $('place').value));
+$('coords').addEventListener('change', () => store.set('coords', $('coords').value));
+$('spd').addEventListener('input', () => $('spdV').textContent = $('spd').value);
+$('drive').addEventListener('click', () => {
+  if (driveT) return stopDrive();
+  ang = 0; along = 0; stepDrive();
+  driveT = setInterval(stepDrive, 3000);
+  $('drive').textContent = '■ Parar';
+});
+$('once').addEventListener('click', () => {
+  if (driveT) stopDrive();
+  const [lat, lng] = center();
+  act('pos', { lat, lng, h: 0, v: 0 }, 'Bot colocado en el mapa 📍');
+});
+
+$('kinds').innerHTML = KINDS.map(k => `<button data-kind="${k[0]}">${k[1]}</button>`).join('');
+$('kinds').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const [n, ea] = $('offset').value.split(',').map(Number);
+  const [lat, lng] = offsetPoint(center(), n, ea);
+  act('report', { kind: b.dataset.kind, lat, lng }, 'Aviso creado ⚠️');
+});
+$('clearReports').addEventListener('click', () => act('reports_clear', {}, 'Avisos de bots borrados'));
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button[data-a]'); if (!b) return;
+  const a = b.dataset.a;
+  const msgs = {
+    friend: r => ({ request: 'Solicitud enviada 👋', accept: 'Ahora sois amigos 🤝', remove: 'Amistad quitada' })[b.dataset.mode],
+    rafaga: '💡 Ráfagas enviadas', invite: r => '🏁 Te ha invitado a la caravana ' + (r?.room || ''),
+    room_join: 'Se ha unido a tu caravana 🏁', room_leave: 'Ha salido de la caravana',
+    crew_join: 'Se ha unido a tu escudería 🛡️', crew_leave: 'Ha salido de la escudería', kdd_join: 'Apuntado a la KDD ✅',
+  };
+  act(a, { mode: b.dataset.mode, kdd: b.dataset.kdd }, msgs[a] || 'Hecho');
+});
+$('kddNew').addEventListener('click', () => {
+  const [lat, lng] = center();
+  act('kdd', { title: $('kddTitle').value, minutes: +$('kddMin').value, lat, lng, place: PLACES[+$('place').value]?.[0] }, 'KDD creada 🤝');
+});
+$('push').addEventListener('click', () => act('push_test', { text: $('pushText').value },
+  r => r?.moviles ? '🔔 Push enviada a ' + r.moviles + (r.moviles == 1 ? ' móvil' : ' móviles') : 'No tienes ningún móvil con push: abre la build-32 e inicia sesión'));
+$('reset').addEventListener('click', () => {
+  if ($('reset').dataset.sure) { delete $('reset').dataset.sure; $('reset').textContent = 'Borrar todo lo de los bots'; act('reset', {}, 'Todo limpio 🧹'); }
+  else { $('reset').dataset.sure = 1; $('reset').textContent = '¿Seguro? Toca otra vez para borrar'; setTimeout(() => { delete $('reset').dataset.sure; $('reset').textContent = 'Borrar todo lo de los bots'; }, 4000); }
+});
+
+const t0 = store.get('tab', 'chat');
+document.querySelector(`#tabs button[data-t="${t0}"]`)?.click();
+
+// ---------- arranque
+let poll;
+async function start() {
+  if (!KEY) { $('nocon').style.display = 'block'; $('status').innerHTML = '<span>Falta el código de acceso</span>'; return; }
+  $('noconText').textContent = 'Conectando…';
+  await refresh();
+  clearInterval(poll);
+  poll = setInterval(() => { if (!document.hidden && !busy && KEY) refresh(); }, 4000);
+}
+$('login').addEventListener('submit', e => {
+  e.preventDefault();
+  KEY = $('key').value.trim(); store.set('key', KEY); $('key').value = '';
+  start();
+});
+$('logout').addEventListener('click', () => {
+  KEY = ''; store.set('key', ''); clearInterval(poll); S = null;
+  document.body.classList.remove('in'); $('nocon').style.display = 'block';
+  $('noconText').textContent = 'Sesión cerrada.';
+});
+$('here').addEventListener('click', () => {
+  if (!navigator.geolocation) return toast('Este navegador no da la ubicación', true);
+  toast('Buscando tu ubicación…');
+  navigator.geolocation.getCurrentPosition(p => {
+    $('coords').value = p.coords.latitude.toFixed(6) + ', ' + p.coords.longitude.toFixed(6);
+    store.set('coords', $('coords').value);
+    toast('Ubicación puesta 📍');
+  }, () => toast('No me has dado permiso de ubicación', true), { enableHighAccuracy: true, timeout: 10000 });
+});
+start();
+}
+</script>
+</body>
