@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0e1013">
+<title>Te invitan a Tribo</title>
+<meta property="og:title" content="Te invitan a Tribo 🏁">
+<meta property="og:description" content="GPS, caravanas con tus colegas y quedadas del motor.">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:radial-gradient(circle at 80% 10%,#ff6a1a55,transparent 55%),#0e1013;color:#f2f4f7;font:17px/1.5 Barlow,system-ui,sans-serif;padding:24px}
+main{max-width:420px;width:100%;text-align:center}
+h1{font-size:44px;line-height:1.05;margin:16px 0 4px;font-weight:800}
+.tag{color:#ff9a4d;letter-spacing:3px;font-weight:800;font-size:13px}
+p{color:#9aa3ad;margin:10px 0 24px}
+.what{background:#181b20;border:1px solid #2a2f37;border-radius:20px;padding:18px;margin-bottom:20px;font-size:20px;font-weight:700}
+a.btn{display:block;background:linear-gradient(135deg,#ff9a4d,#e8450a);color:#fff;text-decoration:none;border-radius:16px;padding:16px;font-weight:800;font-size:19px}
+small{display:block;color:#9aa3ad;margin-top:18px}
+svg{width:96px;height:96px}
+</style>
+</head>
+<body>
+<main>
+  <svg viewBox="0 0 100 100" aria-hidden="true">
+    <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff9a4d"/><stop offset=".55" stop-color="#ff6a1a"/><stop offset="1" stop-color="#e8450a"/></linearGradient></defs>
+    <path d="M14 36C30 27 70 27 86 36V48C70 40 30 40 14 48Z" fill="url(#g)"/>
+    <path d="M42 41H58L66 90C66 93 64 94 62 94H38C36 94 34 93 34 90Z" fill="url(#g)"/>
+    <path d="M48.8 50h2.4l.2 8h-2.8zM48.5 64h3l.2 9h-3.4zM48.2 79h3.6l.3 10h-4.2z" fill="#0e1013"/>
+    <circle cx="34" cy="19.5" r="4.6" fill="#ff9a4d"/><circle cx="50" cy="17" r="5.6" fill="#ff9a4d"/><circle cx="66" cy="19.5" r="4.6" fill="#ff9a4d"/>
+  </svg>
+  <div class="tag">MOTOR ENTHUSIASTS</div>
+  <h1>Te invitan a Tribo</h1>
+  <p>GPS para conducir con tus colegas, caravanas en directo y quedadas del motor.</p>
+  <div class="what" id="what">Abriendo Tribo…</div>
+  <a class="btn" id="open" href="#">Abrir en Tribo</a>
+  <small id="noapp">¿No tienes la app? Pídele el enlace de descarga a quien te ha invitado. Muy pronto en Google Play.</small>
+</main>
+<script>
+{
+  const q = new URLSearchParams(location.search);
+  const clean = s => String(s || '').replace(/[^A-Za-z0-9_.\-]/g, '').slice(0, 64);
+  let path = '', label = 'Únete a Tribo';
+  if (q.get('c')) { path = 'caravana/' + clean(q.get('c')).toUpperCase(); label = '🏁 Únete a la caravana ' + clean(q.get('c')).toUpperCase(); }
+  else if (q.get('u')) { path = 'amigo/' + clean(q.get('u')).toLowerCase(); label = '🤝 Añade a @' + clean(q.get('u')).toLowerCase(); }
+  else if (q.get('k')) { path = 'kdd/' + clean(q.get('k')); label = '🤝 Te invitan a una KDD'; }
+  document.getElementById('what').textContent = label;
+  const intent = 'intent://' + path + '#Intent;scheme=tribo;package=com.caravana.caravana_app;end';
+  const scheme = 'tribo://' + path;
+  const isAndroid = /Android/i.test(navigator.userAgent);
+  const href = isAndroid ? intent : scheme;
+  document.getElementById('open').href = href;
+  if (path && isAndroid) setTimeout(() => { location.href = href; }, 300);
+}
+</script>
+</body>
+</html>
