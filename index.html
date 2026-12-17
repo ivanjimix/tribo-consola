@@ -394,21 +394,26 @@ body.in #login-view{display:none}
     <div class="card">
       <h2 id="catTitle">Crear logro</h2>
       <div class="row">
-        <input id="cEmoji" maxlength="12" placeholder="🌅" style="flex:0 1 70px;text-align:center;font-size:22px">
-        <input id="cName" maxlength="40" placeholder="Nombre (ej. Madrugador)" style="flex:3 1 200px">
+        <input id="lgEmoji" maxlength="12" placeholder="🌅" style="flex:0 1 70px;text-align:center;font-size:22px">
+        <input id="lgName" maxlength="40" placeholder="Nombre (ej. Madrugador)" style="flex:3 1 200px">
       </div>
       <div class="row" style="margin-top:8px">
-        <input id="cCode" maxlength="30" placeholder="código (ej. madrugador)" autocapitalize="off" spellcheck="false">
-        <label class="ck"><input id="cActive" type="checkbox" checked> Visible en la app</label>
+        <input id="lgCode" maxlength="30" placeholder="código (ej. madrugador)" autocapitalize="off" spellcheck="false">
+        <label class="ck"><input id="lgActive" type="checkbox" checked> Visible en la app</label>
       </div>
-      <div class="row" style="margin-top:8px"><input id="cHow" maxlength="140" placeholder="Cómo se consigue (lo verá el usuario)"></div>
+      <div class="row" style="margin-top:8px"><input id="lgHow" maxlength="140" placeholder="Cómo se consigue (lo verá el usuario)"></div>
+      <div class="row" style="margin-top:8px"><select id="lgCat"></select></div>
+      <div class="row" style="margin-top:8px">
+        <select id="lgMetric" style="flex:3 1 200px"></select>
+        <input id="lgGoal" type="number" inputmode="numeric" min="1" placeholder="Meta" style="flex:1 1 90px">
+      </div>
       <div class="row" style="margin-top:10px">
-        <button class="pri" id="cSave">Guardar logro</button>
-        <button class="ghost" id="cClear" style="flex:0 1 auto">Nuevo</button>
+        <button class="pri" id="lgSave">Guardar logro</button>
+        <button class="ghost" id="lgClear" style="flex:0 1 auto">Nuevo</button>
       </div>
-      <p class="hint">Los logros nuevos se dan a mano desde la ficha de cada usuario. Los marcados como «auto» los da el servidor solo.</p>
+      <p class="hint">Con métrica y meta, el servidor lo da solo a quien la cumpla (y la app enseña la barra de progreso). Sin métrica, se da a mano desde la ficha de cada usuario.</p>
     </div>
-    <div class="card"><h2>Todos los logros</h2><div id="catList"><p class="empty">Cargando…</p></div></div>
+    <div class="card"><h2 id="catCount">Todos los logros</h2><div class="seg" id="catFilter" style="margin-top:4px"></div><div id="catList"><p class="empty">Cargando…</p></div></div>
   </div>
 
   <div class="sub" id="u-bot">
@@ -837,6 +842,14 @@ function renderStats() {
 
 // ---------------------------------------------------------------- usuarios y logros
 const SKINS = [['compacto','🚗 Compacto'],['deportivo','🏎️ Deportivo'],['clasico','🚘 Clásico'],['todoterreno','🏔️ 4x4'],['monovolumen','🚐 Monovolumen']];
+const CATS = [['ruta','🛣️ Ruta'],['curvas','🐍 Curvas y montaña'],['social','👥 Social'],['comunidad','📢 Comunidad'],['kdd','🤝 KDD'],['escuderia','🛡️ Escudería y zonas'],['garaje','🔧 Garaje'],['especial','⭐ Especiales']];
+const METRIC_LABEL = { salidas: 'Salidas grabadas', km: 'Km totales', salida_max_km: 'Km de la salida más larga', salidas_curvas5: 'Salidas con curvas nivel 5', salidas_curvas4: 'Salidas con curvas nivel 4+',
+  salidas_desnivel300: 'Salidas con +300 m de desnivel', desnivel_max: 'Desnivel máximo en una salida (m)', madrugadas: 'Salidas antes de las 7:00', noches: 'Salidas entre 0:00 y 4:00',
+  semanas: 'Semanas distintas con salida', dias: 'Días en Tribo', amigos: 'Amigos', mensajes: 'Mensajes enviados', invitados: 'Colegas invitados', avisos: 'Avisos dados',
+  votos: 'Avisos de otros confirmados/descartados', avisos_validados: 'Avisos suyos confirmados', fotos: 'Fotos subidas', opiniones_tramos: 'Opiniones en tramos clásicos',
+  kdd_checkins: 'Check-ins en KDDs', kdds_organizadas: 'KDDs organizadas', en_escuderia: 'Está en una escudería (1)', escuderias_fundadas: 'Escuderías fundadas', zonas: 'Zonas distintas rodadas',
+  coches: 'Coches en el garaje', cv_max: 'CV del coche más potente', coches_clasicos: 'Coches de antes de 1990', skin: 'Ha personalizado su coche (1)' };
+let METRICS = [], catFilter = store.get('catf', 'todas');
 let CAT = [], USERS = [], U = store.get('user', null), UD = null, uColor = '#1E88E5', nbColor = '#FF6A1A', CREWS = null, catEdit = null;
 const medalLabel = code => { const m = CAT.find(x => x.code === code); return m ? m.emoji + ' ' + m.name : code; };
 const fmtDate = d => d ? new Date(d).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
@@ -848,32 +861,44 @@ async function uact(action, payload, ok) {
 }
 
 async function loadCat() {
-  try { CAT = (await dev('cat_list')).medals || []; } catch (e) { toast(cleanError(e), true); }
+  try { const r = await dev('cat_list'); CAT = r.medals || []; METRICS = r.metrics || []; } catch (e) { toast(cleanError(e), true); }
+  $('lgCat').innerHTML = CATS.map(c => `<option value="${c[0]}">${esc(c[1])}</option>`).join('');
+  $('lgMetric').innerHTML = '<option value="">✋ Sin métrica: se da a mano</option>' + METRICS.map(m => `<option value="${esc(m)}">📈 ${esc(METRIC_LABEL[m] || m)}</option>`).join('');
   const opts = CAT.filter(m => m.active).map(m => `<option value="${esc(m.code)}">${esc(m.emoji + ' ' + m.name)}</option>`).join('');
   $('medal').innerHTML = opts;
+  if (catEdit) fillCat(CAT.find(m => m.code === catEdit));
   renderCat(); renderUser();
 }
 function renderCat() {
-  $('catList').innerHTML = CAT.length ? CAT.map(m => `
+  $('catCount').textContent = 'Todos los logros (' + CAT.length + ')';
+  $('catFilter').innerHTML = [['todas', 'Todas'], ...CATS].map(c => `<button data-cf="${c[0]}" aria-pressed="${c[0] === catFilter}">${esc(c[1])} ${c[0] === 'todas' ? '' : '· ' + CAT.filter(m => m.category === c[0]).length}</button>`).join('');
+  const list = CAT.filter(m => catFilter === 'todas' || m.category === catFilter);
+  $('catList').innerHTML = list.length ? list.map(m => `
     <div class="medrow"><span class="em">${esc(m.emoji)}</span>
-      <div><b>${esc(m.name)}</b> ${m.auto ? '<span class="pill">auto</span>' : '<span class="pill warn">a mano</span>'} ${m.active ? '' : '<span class="pill bad">oculto</span>'}
+      <div><b>${esc(m.name)}</b> ${m.metric ? `<span class="pill ok">auto · ${esc(METRIC_LABEL[m.metric] || m.metric)} ≥ ${Number(m.goal)}</span>` : m.auto ? '<span class="pill">regla propia</span>' : '<span class="pill warn">a mano</span>'} ${m.active ? '' : '<span class="pill bad">oculto</span>'}
         <small>${esc(m.how || '—')} · <code>${esc(m.code)}</code> · lo tienen ${m.owners}</small></div>
-      <button class="sm" data-edit="${esc(m.code)}">Editar</button></div>`).join('') : '<p class="empty">Sin logros.</p>';
+      <button class="sm" data-edit="${esc(m.code)}">Editar</button></div>`).join('') : '<p class="empty">No hay logros en esta categoría.</p>';
 }
+$('catFilter').addEventListener('click', e => { const b = e.target.closest('[data-cf]'); if (!b) return; catFilter = b.dataset.cf; store.set('catf', catFilter); renderCat(); });
 function fillCat(m) {
   catEdit = m ? m.code : null;
   $('catTitle').textContent = m ? 'Editar logro' : 'Crear logro';
-  $('cEmoji').value = m?.emoji || ''; $('cName').value = m?.name || ''; $('cCode').value = m?.code || '';
-  $('cHow').value = m?.how || ''; $('cActive').checked = m ? m.active : true; $('cCode').disabled = !!m;
+  $('lgEmoji').value = m?.emoji || ''; $('lgName').value = m?.name || ''; $('lgCode').value = m?.code || '';
+  $('lgHow').value = m?.how || ''; $('lgActive').checked = m ? m.active : true; $('lgCode').disabled = !!m;
+  $('lgCat').value = m?.category || (catFilter !== 'todas' ? catFilter : 'especial');
+  $('lgMetric').value = m?.metric || ''; $('lgGoal').value = m?.goal != null ? Number(m.goal) : '';
+  $('lgGoal').disabled = !$('lgMetric').value;
 }
 $('catList').addEventListener('click', e => { const b = e.target.closest('[data-edit]'); if (!b) return; fillCat(CAT.find(m => m.code === b.dataset.edit)); window.scrollTo({ top: 0, behavior: 'smooth' }); });
-$('cClear').addEventListener('click', () => fillCat(null));
-$('cName').addEventListener('input', () => { if (catEdit) return; $('cCode').value = $('cName').value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 30); });
-$('cSave').addEventListener('click', async () => {
-  const name = $('cName').value.trim(); const code = $('cCode').value.trim();
+$('lgClear').addEventListener('click', () => fillCat(null));
+$('lgMetric').addEventListener('change', () => { $('lgGoal').disabled = !$('lgMetric').value; if ($('lgMetric').value && !$('lgGoal').value) $('lgGoal').value = 1; });
+$('lgName').addEventListener('input', () => { if (catEdit) return; $('lgCode').value = $('lgName').value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 30); });
+$('lgSave').addEventListener('click', async () => {
+  const name = $('lgName').value.trim(); const code = $('lgCode').value.trim();
   if (!name || !code) return toast('Ponle nombre y código', true);
-  const r = await uact('cat_save', { code, name, how: $('cHow').value.trim(), emoji: $('cEmoji').value.trim() || '🏅', active: $('cActive').checked },
-    catEdit ? '✅ Logro actualizado' : '🏅 Logro creado');
+  const r = await uact('cat_save', { code, name, how: $('lgHow').value.trim(), emoji: $('lgEmoji').value.trim() || '🏅', active: $('lgActive').checked,
+      category: $('lgCat').value, metric: $('lgMetric').value, goal: $('lgMetric').value ? $('lgGoal').value : '' },
+    r => (catEdit ? '✅ Logro actualizado' : '🏅 Logro creado') + (r.owners ? ' · ya lo tienen ' + r.owners : ''));
   if (r) { fillCat(null); loadCat(); }
 });
 
