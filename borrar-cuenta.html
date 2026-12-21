@@ -14,7 +14,7 @@ button{margin-top:16px;width:100%;padding:14px;border:0;border-radius:14px;backg
 <h2>Con la app (inmediato)</h2>
 <p>Abre Tribo → <b>Perfil → Ajustes → Privacidad y datos → Borrar mi cuenta</b>, escribe BORRAR para confirmar y se elimina al momento.</p>
 <h2>Sin la app</h2>
-<p>Si ya no tienes Tribo instalada, pídelo aquí. Comprobaremos que la cuenta es tuya y la borraremos en un máximo de 30 días.</p>
+<p>Si ya no tienes Tribo instalada, pídelo aquí. Comprobaremos que la cuenta es tuya y la borraremos en un máximo de 30 días. También puedes escribirnos a <a href="mailto:soporte.triboapp@gmail.com">soporte.triboapp@gmail.com</a>.</p>
 <div class="box"><form id="f">
 <label for="u">Tu @usuario de Tribo</label><input id="u" name="u" required maxlength="40" autocomplete="username" placeholder="@usuario">
 <label for="e">Email de la cuenta (para avisarte)</label><input id="e" name="e" type="email" maxlength="120" autocomplete="email" placeholder="tu@email.com">
@@ -34,4 +34,4 @@ body:JSON.stringify({username:f.u.value,email:f.e.value,message:f.m.value,web:f.
 if(res.ok&&j.ok){r.className='msg ok';r.textContent='✅ Recibido. Borraremos tu cuenta en un máximo de 30 días.';f.reset();}
 else{r.className='msg err';r.textContent=j.error||'No se pudo enviar. Prueba en un rato.';b.disabled=false;}}
 catch(_){r.className='msg err';r.textContent='Sin conexión. Prueba en un rato.';b.disabled=false;}});
-</script><nav><a href="privacidad.html">Política de privacidad</a> · <a href="terminos.html">Condiciones de uso</a> · <a href="borrar-cuenta.html">Borrar cuenta</a></nav></main></body></html>
+</script><nav>Contacto: <a href="mailto:soporte.triboapp@gmail.com">soporte.triboapp@gmail.com</a><br><a href="privacidad.html">Política de privacidad</a> · <a href="terminos.html">Condiciones de uso</a> · <a href="borrar-cuenta.html">Borrar cuenta</a></nav></main></body></html>
