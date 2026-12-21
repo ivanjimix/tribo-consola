@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e1013">
+<title>Tribo · Prueba la beta</title>
+<meta name="description" content="Tribo, el GPS y la red social del motor. Apúntate a la beta y pruébala antes que nadie.">
+<meta property="og:title" content="Tribo · Prueba la beta">
+<meta property="og:image" content="https://ivanjimix.github.io/tribo-consola/icono.png">
+<meta property="og:description" content="El GPS y la red social para los que viven el motor. Caravanas, KDDs y zonas por conquistar.">
+<style>
+@font-face{font-family:B;src:local('Barlow'),local('Barlow-Regular')}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#0e1013;color:#f2f4f7;font:17px/1.5 Barlow,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow-x:clip}
+.hero{padding:42px 22px 34px;background:radial-gradient(120% 80% at 85% 0%,rgba(232,69,10,.55),transparent 60%),#0e1013;text-align:center}
+.logo{width:84px;height:84px;border-radius:22px;display:block;margin:0 auto 16px;box-shadow:0 10px 30px rgba(255,106,26,.35)}
+h1{margin:0;font-size:58px;line-height:1;font-weight:800;letter-spacing:-1px}
+.sub{color:#ff9a4d;font-weight:700;letter-spacing:.14em;font-size:14px;margin-top:8px}
+.lead{max-width:520px;margin:18px auto 0;font-size:20px;color:#d6dbe1}
+main{max-width:560px;margin:0 auto;padding:6px 20px 48px}
+.feats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0 22px}
+.feat{background:#171a1f;border:1px solid #2a2f37;border-radius:18px;padding:14px}
+.feat b{display:block;font-size:16px;margin-top:4px}.feat span{font-size:28px}.feat small{color:#9aa3ad;font-size:14px;line-height:1.35;display:block;margin-top:2px}
+.card{background:#171a1f;border:1px solid #2a2f37;border-radius:22px;padding:20px}
+h2{margin:0 0 4px;font-size:26px}
+.card p{margin:0 0 14px;color:#9aa3ad;font-size:15.5px}
+label{display:block;font-weight:600;margin:14px 0 6px;font-size:15.5px}
+label small{color:#9aa3ad;font-weight:500}
+input[type=text],input[type=email]{width:100%;padding:13px 14px;border-radius:14px;border:1px solid #2a2f37;background:#0e1013;color:#f2f4f7;font:inherit;font-size:17px}
+input:focus{outline:3px solid #ff6a1a;outline-offset:1px}
+.check{display:flex;gap:10px;align-items:flex-start;margin-top:16px;font-size:14.5px;color:#c9cdd2;font-weight:500}
+.check input{width:22px;height:22px;flex:none;margin-top:1px;accent-color:#ff6a1a}
+button{margin-top:18px;width:100%;padding:16px;border:0;border-radius:16px;background:linear-gradient(135deg,#ff6a1a,#e8450a);color:#fff;font:800 19px system-ui,sans-serif;cursor:pointer}
+button:disabled{opacity:.6}
+.msg{margin-top:14px;font-weight:700;text-align:center}.ok{color:#2ee6a6}.err{color:#ff4d4f}
+.hp{position:absolute;left:-9999px}
+.done{text-align:center;padding:10px 0}.done span{font-size:56px}
+footer{color:#9aa3ad;font-size:14px;text-align:center;margin-top:26px}
+footer a{color:#ff9a4d}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<section class="hero">
+  <img class="logo" src="icono.png" alt="Tribo" width="84" height="84">
+  <h1>Tribo</h1>
+  <div class="sub">MOTOR ENTHUSIASTS</div>
+  <p class="lead">El GPS y la red social para los que viven el motor. Pruébala antes que nadie.</p>
+</section>
+<main>
+  <div class="feats">
+    <div class="feat"><span>🧭</span><b>GPS para conducir</b><small>Voz, radares y avisos de la comunidad</small></div>
+    <div class="feat"><span>🚗</span><b>Caravanas</b><small>Todo el grupo en el mapa</small></div>
+    <div class="feat"><span>🤝</span><b>KDDs</b><small>Quedadas con sitio, hora y gente</small></div>
+    <div class="feat"><span>🛡️</span><b>Escuderías</b><small>Conquista zonas conduciendo</small></div>
+  </div>
+
+  <div class="card" id="box">
+    <h2>Apúntate a la beta 🧪</h2>
+    <p>De momento solo Android. Te escribiremos al Gmail con el enlace para instalarla desde Google Play.</p>
+    <form id="f" novalidate>
+      <label for="n">Nombre</label><input id="n" type="text" maxlength="60" autocomplete="given-name" required>
+      <label for="e">Gmail <small>(el de tu móvil Android)</small></label><input id="e" type="email" maxlength="120" autocomplete="email" inputmode="email" placeholder="tu@gmail.com" required>
+      <label for="c">Ciudad <small>(opcional)</small></label><input id="c" type="text" maxlength="60" autocomplete="address-level2">
+      <label for="k">Tu coche <small>(opcional)</small></label><input id="k" type="text" maxlength="60" placeholder="Ej. Golf GTI Mk7">
+      <input class="hp" id="w" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <label class="check"><input id="ok" type="checkbox"> Acepto que Tribo guarde estos datos para invitarme a la beta y escribirme sobre ella. Se borran cuando termine la beta o cuando lo pida.</label>
+      <button id="b" type="submit">Quiero probar Tribo</button>
+      <div id="r" class="msg" role="status"></div>
+    </form>
+  </div>
+  <footer>Tribo es para mayores de 16 años · <a href="privacidad.html">Privacidad</a> · <a href="mailto:soporte.triboapp@gmail.com">soporte.triboapp@gmail.com</a></footer>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const src = (new URLSearchParams(location.search).get('src') || '').slice(0, 40);
+$('f').addEventListener('submit', async e => {
+  e.preventDefault();
+  const r = $('r'), b = $('b');
+  const name = $('n').value.trim(), email = $('e').value.trim();
+  if (name.length < 2) { r.className = 'msg err'; r.textContent = 'Dinos tu nombre'; $('n').focus(); return; }
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { r.className = 'msg err'; r.textContent = 'Revisa el email'; $('e').focus(); return; }
+  if (!$('ok').checked) { r.className = 'msg err'; r.textContent = 'Marca la casilla para poder escribirte'; return; }
+  b.disabled = true; r.className = 'msg'; r.textContent = 'Enviando…';
+  try {
+    const res = await fetch('https://rfjksqlqllbzalqrljlq.supabase.co/functions/v1/beta-signup', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, email, city: $('c').value, car: $('k').value, source: src, web: $('w').value, ok: true }) });
+    const j = await res.json().catch(() => ({}));
+    if (res.ok && j.ok) {
+      $('box').innerHTML = `<div class="done"><span>🏁</span><h2>${j.already ? '¡Ya estabas dentro!' : '¡Estás dentro!'}</h2><p>Te escribiremos a <b style="color:#f2f4f7"></b> con el enlace de la beta. Revisa también la carpeta de Promociones.</p></div>`;
+      $('box').querySelector('b').textContent = email;
+    } else { r.className = 'msg err'; r.textContent = j.error || 'No se pudo enviar. Prueba en un rato.'; b.disabled = false; }
+  } catch { r.className = 'msg err'; r.textContent = 'Sin conexión. Prueba en un rato.'; b.disabled = false; }
+});
+</script>
+</body>
+</html>

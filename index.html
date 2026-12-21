@@ -565,6 +565,7 @@ body.in #login-view{display:none}
     <button class="tile" data-go="zonas"><span>🗺️</span><b>Zonas y escuderías</b><small>Mapa, temporadas y equipos</small></button>
     <button class="tile" data-go="difusion"><span>📣</span><b>Difusión</b><small>Notificaciones y avisos en la app</small></button>
     <button class="tile" data-go="ajustes"><span>⚙️</span><b>Ajustes de la app</b><small>Funciones, mantenimiento y versión mínima</small></button>
+    <button class="tile" data-go="beta"><span>🧪</span><b>Beta</b><small>Gente apuntada desde la web</small></button>
     <button class="tile" data-go="registro"><span>📜</span><b>Registro</b><small>Todo lo que se ha hecho desde aquí</small></button>
   </div>
 </section>
@@ -616,6 +617,16 @@ body.in #login-view{display:none}
     <div class="row"><input id="vMin" type="number" inputmode="numeric" min="0" placeholder="Build mínima (ej. 75)"><button id="vSave">Guardar</button></div>
     <input id="vUrl" placeholder="Enlace para actualizar" style="margin-top:8px">
     <p class="hint">Quien tenga una build más antigua verá "Actualiza Tribo" y no podrá seguir. Ponla solo si una versión vieja da problemas. 0 = desactivado.</p>
+  </div>
+</section>
+
+<!-- =============================================================== BETA -->
+<section class="view" id="v-beta">
+  <div class="card">
+    <h2>Apuntados a la beta</h2>
+    <p class="hint" style="margin:0 0 10px">Página: <a href="beta.html" target="_blank" rel="noopener">ivanjimix.github.io/tribo-consola/beta.html</a> · añade <b>?src=ig</b> o <b>?src=tiktok</b> para saber de dónde vienen.</p>
+    <div class="row"><button id="betaCopy">Copiar los emails nuevos</button></div>
+    <div id="betaList" style="margin-top:12px"><p class="empty">Cargando…</p></div>
   </div>
 </section>
 
@@ -1416,7 +1427,7 @@ $('skBotGo').addEventListener('click', async () => {
 
 
 // ---------------------------------------------------------------- consola pro: utilidades
-const MORE = ['bots', 'zonas', 'difusion', 'ajustes', 'registro'];
+const MORE = ['bots', 'zonas', 'difusion', 'ajustes', 'registro', 'beta'];
 const fmtDT = d => d ? new Date(d).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—';
 const kmTxt = m => (Number(m || 0) / 1000).toLocaleString('es-ES', { maximumFractionDigits: 1 }) + ' km';
 async function run(action, payload, ok, after) {
@@ -1724,13 +1735,37 @@ $('vSave').addEventListener('click', () => {
 const ACTNAME = { kdd_save: 'Editar KDD', kdd_delete: 'Borrar KDD', ride_set: 'Cambiar salida', ride_delete: 'Borrar salida', photo_hide: 'Ocultar/mostrar foto', photo_delete: 'Borrar foto',
   comment_hide: 'Ocultar/mostrar opinión', comment_delete: 'Borrar opinión', report_delete: 'Borrar aviso', report_expire: 'Quitar aviso', crew_save: 'Editar escudería', crew_kick: 'Echar de escudería',
   crew_role: 'Cambiar rol', crew_delete: 'Disolver escudería', zones_recompute: 'Recalcular zonas', msg_hide: 'Ocultar/mostrar mensaje', broadcast: 'Notificación masiva', config_set: 'Cambiar ajuste',
-  mod_ban: 'Banear/desbanear', mod_set: 'Estado de denuncia', mod_hide: 'Ocultar contenido', del_status: 'Petición de borrado', skin_save: 'Guardar skin', cat_save: 'Guardar logro' };
+  mod_ban: 'Banear/desbanear', mod_set: 'Estado de denuncia', mod_hide: 'Ocultar contenido', del_status: 'Petición de borrado', skin_save: 'Guardar skin', cat_save: 'Guardar logro', beta_status: 'Estado de tester' };
 async function loadLog() {
   try {
     const l = (await dev('log_list')).log;
     $('logList').innerHTML = l.length ? l.map(x => `<div class="logrow"><b>${esc(ACTNAME[x.action] || x.action)}</b> · <span style="color:var(--mut)">${esc(fmtDT(x.at))}</span><code>${esc(JSON.stringify(x.detail)).slice(0, 220)}</code></div>`).join('') : '<p class="empty">Aún no hay nada</p>';
   } catch (e) { toast(cleanError(e), true); }
 }
+
+
+// ---------------------------------------------------------------- beta
+let BETA = [];
+const BSTATUS = { nuevo: ['warn', 'nuevo'], invitado: ['ok', 'invitado'], descartado: ['', 'descartado'] };
+async function loadBeta() {
+  try { BETA = (await dev('beta_list')).signups; } catch (e) { return toast(cleanError(e), true); }
+  const n = BETA.filter(b => b.status !== 'descartado').length;
+  $('betaList').innerHTML = `<p class="hint" style="margin:0 0 8px">${n} apuntados · ${BETA.filter(b => b.status === 'invitado').length} invitados</p>` + (BETA.length ? BETA.map(b => `
+    <div class="item" data-id="${b.id}">
+      <div class="top"><b>${esc(b.name)}</b><span class="pill ${BSTATUS[b.status]?.[0] || ''}">${esc(BSTATUS[b.status]?.[1] || b.status)}</span></div>
+      <div class="meta">${esc(b.email)}${b.city ? ' · ' + esc(b.city) : ''}${b.car ? ' · 🚗 ' + esc(b.car) : ''}${b.source ? ' · vía ' + esc(b.source) : ''} · ${esc(ago(b.created_at))}</div>
+      <div class="acts">${b.status !== 'invitado' ? '<button class="sm ok" data-bs="invitado">✅ Invitado</button>' : '<button class="sm" data-bs="nuevo">Volver a nuevo</button>'}${b.status !== 'descartado' ? '<button class="sm" data-bs="descartado">Descartar</button>' : ''}</div>
+    </div>`).join('') : '<p class="empty">Aún no se ha apuntado nadie. ¡Comparte la página! 📣</p>');
+}
+$('betaList').addEventListener('click', e => {
+  const b = e.target.closest('button[data-bs]'); if (!b) return;
+  run('beta_status', { id: +b.closest('[data-id]').dataset.id, status: b.dataset.bs }, 'Hecho', loadBeta);
+});
+$('betaCopy').addEventListener('click', async () => {
+  const list = BETA.filter(b => b.status === 'nuevo').map(b => b.email).join(', ');
+  if (!list) return toast('No hay emails nuevos');
+  try { await navigator.clipboard.writeText(list); toast('📋 Copiados: pégalos en la lista de testers de Play Console'); } catch { prompt('Copia los emails:', list); }
+});
 
 // ---------------------------------------------------------------- navegación
 function go(v) {
@@ -1741,6 +1776,7 @@ function go(v) {
   if (v === 'cont') loadCont();
   if (v === 'difusion' || v === 'ajustes') loadConfig();
   if (v === 'registro') loadLog();
+  if (v === 'beta') loadBeta();
   if (v === 'mod') loadMod();
   if (v === 'panel') { loadStats(); loadSeries(); }
   if (v === 'users') { searchUsers(); loadUser(); loadSkins(); }
