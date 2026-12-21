@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Borrar tu cuenta · Tribo: Motor Enthusiasts</title><meta name="description" content="Cómo borrar tu cuenta de Tribo y tus datos.">
+<style>*{box-sizing:border-box}body{margin:0;font:17px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0E1013;color:#E8EAED}
+header{background:linear-gradient(135deg,#FF6A1A,#E8450A);color:#fff;padding:28px 20px}header .in,main{max-width:760px;margin:0 auto}
+header b{display:inline-grid;place-items:center;width:44px;height:44px;border-radius:13px;background:#fff;color:#E8450A;font-size:24px;margin-right:12px;vertical-align:middle}
+h1{display:inline;vertical-align:middle;font-size:28px;margin:0}main{padding:8px 20px 48px}h2{margin:30px 0 6px;font-size:19px;color:#FF9A4D}
+p{color:#C9CDD2;margin:8px 0}a{color:#FF9A4D}nav{margin-top:36px;padding-top:16px;border-top:1px solid #2A2F37;font-size:15px}
+.box{background:#181B20;border:1px solid #2A2F37;border-radius:16px;padding:18px;margin:18px 0}
+label{display:block;font-weight:600;margin:14px 0 6px}input,textarea{width:100%;padding:12px 14px;border-radius:12px;border:1px solid #2A2F37;background:#0E1013;color:#E8EAED;font:inherit}
+button{margin-top:16px;width:100%;padding:14px;border:0;border-radius:14px;background:#FF6A1A;color:#fff;font:700 17px system-ui;cursor:pointer}button:disabled{opacity:.6}
+.hp{position:absolute;left:-9999px}.msg{margin-top:12px;font-weight:600}.ok{color:#2EE6A6}.err{color:#FF4D4F}</style></head><body><header><div class="in"><b>T</b><h1>Borrar tu cuenta</h1></div></header>
+<main><p>Tribo: Motor Enthusiasts · Cómo eliminar tu cuenta y tus datos.</p>
+<h2>Con la app (inmediato)</h2>
+<p>Abre Tribo → <b>Perfil → Ajustes → Privacidad y datos → Borrar mi cuenta</b>, escribe BORRAR para confirmar y se elimina al momento.</p>
+<h2>Sin la app</h2>
+<p>Si ya no tienes Tribo instalada, pídelo aquí. Comprobaremos que la cuenta es tuya y la borraremos en un máximo de 30 días.</p>
+<div class="box"><form id="f">
+<label for="u">Tu @usuario de Tribo</label><input id="u" name="u" required maxlength="40" autocomplete="username" placeholder="@usuario">
+<label for="e">Email de la cuenta (para avisarte)</label><input id="e" name="e" type="email" maxlength="120" autocomplete="email" placeholder="tu@email.com">
+<label for="m">Algo más que debamos saber (opcional)</label><textarea id="m" name="m" rows="3" maxlength="500"></textarea>
+<input class="hp" id="w" name="w" tabindex="-1" autocomplete="off" aria-hidden="true">
+<button id="b" type="submit">Pedir el borrado de mi cuenta</button><div id="r" class="msg" role="status"></div>
+</form></div>
+<h2>Qué se borra</h2>
+<p>Tu cuenta, perfil y foto; tu garaje y las fotos de tus coches; salidas, valoraciones y comentarios; amistades y mensajes; las KDDs que organizas y tu asistencia; XP, medallas, puntos de zona y tu sitio en la escudería.</p>
+<h2>Qué se conserva un tiempo</h2>
+<p>Los reportes de tráfico que ya publicaste quedan anónimos hasta que caducan (máximo 12 horas) y se eliminan del todo a los 7 días. Las denuncias que afecten a tu cuenta pueden guardarse hasta 1 año para prevenir abusos.</p>
+<script>
+const f=document.getElementById('f'),r=document.getElementById('r'),b=document.getElementById('b');
+f.addEventListener('submit',async e=>{e.preventDefault();b.disabled=true;r.className='msg';r.textContent='Enviando…';
+try{const res=await fetch('https://rfjksqlqllbzalqrljlq.supabase.co/functions/v1/delete-request',{method:'POST',headers:{'Content-Type':'application/json'},
+body:JSON.stringify({username:f.u.value,email:f.e.value,message:f.m.value,web:f.w.value})});const j=await res.json().catch(()=>({}));
+if(res.ok&&j.ok){r.className='msg ok';r.textContent='✅ Recibido. Borraremos tu cuenta en un máximo de 30 días.';f.reset();}
+else{r.className='msg err';r.textContent=j.error||'No se pudo enviar. Prueba en un rato.';b.disabled=false;}}
+catch(_){r.className='msg err';r.textContent='Sin conexión. Prueba en un rato.';b.disabled=false;}});
+</script><nav><a href="privacidad.html">Política de privacidad</a> · <a href="terminos.html">Condiciones de uso</a> · <a href="borrar-cuenta.html">Borrar cuenta</a></nav></main></body></html>

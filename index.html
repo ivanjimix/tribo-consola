@@ -17,6 +17,7 @@ body{padding-bottom:calc(76px + env(safe-area-inset-bottom));overflow-x:clip}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 14px;background:var(--card2);font-weight:600;transition:transform .08s,background .15s}
 button:active{transform:scale(.97)}
+a.btn{display:inline-flex;align-items:center;justify-content:center;border-radius:12px;min-height:40px;padding:0 14px;background:var(--card2);border:1px solid var(--line);font-weight:600;text-decoration:none;color:inherit}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 button.pri{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff}
 button.ok{background:var(--ok);color:#06231a}
@@ -380,6 +381,7 @@ body.in #login-view{display:none}
     <button data-m="todas" aria-pressed="false">Todas</button>
     <button data-m="soporte" aria-pressed="false">Buzón</button>
     <button data-m="baneados" aria-pressed="false">Baneados</button>
+    <button data-m="borrados" aria-pressed="false">Borrar cuenta</button>
   </div>
   <div id="modList"><p class="empty">Cargando…</p></div>
 </section>
@@ -832,14 +834,32 @@ $('zClear').addEventListener('click', () => confirmBtn($('zClear'), 'Borrar zona
 $('cNew').addEventListener('click', () => act('crew_new', { name: $('cName').value, flag: $('cFlag').value || '🏁', color: $('cColor').value }, '🛡️ Escudería fundada').then(loadZones));
 
 // ---------------------------------------------------------------- moderación
-async function loadMod() { try { MOD = await dev('mod_list'); renderMod(); } catch (e) { toast(cleanError(e), true); } }
+async function loadMod() {
+  try {
+    const [m, d] = await Promise.all([dev('mod_list'), dev('del_list').catch(() => ({ requests: [] }))]);
+    MOD = m; MOD.deletions = d.requests || []; renderMod();
+  } catch (e) { toast(cleanError(e), true); }
+}
 function renderMod() {
   if (!MOD) return;
   const pend = MOD.reports.filter(r => r.status === 'pendiente');
-  const badge = $('modBadge'); badge.hidden = !pend.length; badge.textContent = pend.length;
+  const pendDel = (MOD.deletions || []).filter(d => d.status === 'pendiente').length;
+  const badge = $('modBadge'); badge.hidden = !(pend.length + pendDel); badge.textContent = pend.length + pendDel;
   let html = '';
   if (modTab === 'soporte') {
     html = MOD.support.length ? MOD.support.map(s => `<div class="rep"><div class="row" style="justify-content:space-between"><b style="flex:none">📮 ${esc(s.topic)}</b><span class="hint" style="margin:0;flex:none">@${esc(s.user || '?')} · ${ago(s.created_at)}</span></div><div class="snap">${esc(s.message)}</div></div>`).join('') : '<p class="empty">Buzón vacío 📭</p>';
+  } else if (modTab === 'borrados') {
+    const dl = MOD.deletions || [];
+    html = '<p class="hint">Peticiones de la web de borrado (para quien ya no tiene la app). Comprueba que el email coincide con la cuenta y bórrala en Supabase → Usuarios.</p>' +
+      (dl.length ? dl.map(d => `<div class="rep">
+        <div class="row" style="justify-content:space-between"><b style="flex:none">🗑️ @${esc(d.username)}</b>
+          <span class="pill ${d.status === 'pendiente' ? 'warn' : d.status === 'hecha' ? 'ok' : ''}" style="flex:none">${esc(d.status)}</span></div>
+        <div class="hint" style="margin:4px 0 0">${d.email ? esc(d.email) + ' · ' : ''}${ago(d.created_at)}${d.user_id ? '' : ' · <span class="pill bad">ese @usuario no existe</span>'}</div>
+        ${d.message ? `<div class="snap">${esc(d.message)}</div>` : ''}
+        <div class="row" style="margin-top:10px">
+          ${d.user_id ? `<a class="btn sm" target="_blank" rel="noopener" href="https://supabase.com/dashboard/project/rfjksqlqllbzalqrljlq/auth/users?search=${encodeURIComponent(d.user_id)}">Abrir en Supabase</a>` : ''}
+          ${d.status === 'pendiente' ? `<button class="sm ok" data-del="${d.id}|hecha">✅ Hecho</button><button class="sm" data-del="${d.id}|descartada">Descartar</button>` : `<button class="sm ghost" data-del="${d.id}|pendiente">Reabrir</button>`}
+        </div></div>`).join('') : '<p class="empty">Ninguna petición 👍</p>');
   } else if (modTab === 'baneados') {
     html = MOD.banned.length ? MOD.banned.map(u => `<div class="rep row"><b style="flex:2 1 160px">🚫 @${esc(u.username)}</b><button class="sm" data-unban="${esc(u.id)}">Quitar baneo</button></div>`).join('') : '<p class="empty">Nadie baneado 😇</p>';
   } else {
@@ -872,6 +892,7 @@ $('modList').addEventListener('click', async e => {
     else if (b.dataset.st) { const [id, st] = b.dataset.st.split('|'); await dev('mod_set', { id, status: st }); toast('Marcada como ' + st); }
     else if (b.dataset.ban) { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = '¿Seguro? Toca otra vez'; return; } await dev('mod_ban', { user: b.dataset.ban, ban: true }); toast('🚫 Baneado: ya no puede entrar'); }
     else if (b.dataset.unban) { await dev('mod_ban', { user: b.dataset.unban, ban: false }); toast('Baneo quitado'); }
+    else if (b.dataset.del) { const [id, st] = b.dataset.del.split('|'); await dev('del_status', { id, status: st }); toast('Petición: ' + st); }
     else return;
     loadMod();
   } catch (err) { toast(cleanError(err), true); }
