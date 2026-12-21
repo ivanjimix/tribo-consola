@@ -133,6 +133,34 @@ label.ck{display:flex;align-items:center;gap:8px;flex:0 1 auto;color:var(--mut);
 label.ck input{width:20px;min-height:20px}
 
 
+
+/* Consola pro */
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(150px,100%),1fr));gap:10px}
+.tile{display:flex;flex-direction:column;align-items:flex-start;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;min-height:96px;text-align:left}
+.tile span{font-size:26px}.tile b{font-size:16px}.tile small{color:var(--mut);font-size:13px;font-weight:500}
+.item{border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px;background:var(--card2)}
+.item .top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.item .top b{font-size:16px;overflow-wrap:anywhere}
+.item .meta{color:var(--mut);font-size:13.5px;margin-top:2px}
+.item .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.item .acts>*{flex:0 1 auto}
+.item.off{opacity:.6}
+.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.photo{background:var(--card2);border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+.photo img{width:100%;aspect-ratio:1;object-fit:cover;display:block;background:#000}
+.photo div{padding:8px;font-size:13px}.photo .acts{display:flex;gap:6px;margin-top:6px}
+.chart{width:100%;height:170px;display:block}
+.chart text{fill:var(--mut);font:11px Barlow,system-ui}
+#tmap{height:min(52vh,460px);border-radius:16px;overflow:hidden;border:1px solid var(--line);background:#15181d}
+.cmsg{padding:8px 10px;border-radius:12px;background:var(--bg);margin-bottom:6px;font-size:14.5px;overflow-wrap:anywhere}
+.cmsg.rep{border:1.5px solid var(--bad)}.cmsg.hid{opacity:.5;text-decoration:line-through}
+.cmsg small{color:var(--mut);display:block;font-size:12px}
+.switch{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.switch:first-child{border-top:0}
+.switch input{width:22px;min-height:22px;flex:none}
+.logrow{padding:8px 0;border-top:1px solid var(--line);font-size:14px}.logrow:first-child{border-top:0}
+.logrow code{color:var(--mut);font-size:12px;overflow-wrap:anywhere;display:block}
+
 /* Skins */
 .skgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px}
 .sk{background:var(--card2);border:2px solid transparent;border-radius:16px;padding:8px;text-align:center;min-height:0}
@@ -364,6 +392,13 @@ body.in #login-view{display:none}
     <div id="crews"></div>
   </div>
   <div class="card">
+    <h2>Gestionar escuderías</h2>
+    <div id="crewAdmin"><p class="empty">Cargando…</p></div>
+    <div class="row" style="margin-top:8px"><button id="zRecalc">Recalcular dueños de las zonas</button></div>
+  </div>
+  <div class="card"><h2>Temporadas cerradas</h2><div class="list" id="seasons"></div>
+    <p class="hint">Se cierran solas el día 1 de cada mes a las 00:07: la escudería con más zonas gana 200 XP por miembro y el logro Campeón.</p></div>
+  <div class="card">
     <h2>Fundar escudería con el bot</h2>
     <div class="row">
       <input id="cName" maxlength="24" placeholder="Nombre (3-24 letras)">
@@ -382,6 +417,7 @@ body.in #login-view{display:none}
     <button data-m="soporte" aria-pressed="false">Buzón</button>
     <button data-m="baneados" aria-pressed="false">Baneados</button>
     <button data-m="borrados" aria-pressed="false">Borrar cuenta</button>
+    <button data-m="chats" aria-pressed="false">Chats denunciados</button>
   </div>
   <div id="modList"><p class="empty">Cargando…</p></div>
 </section>
@@ -498,8 +534,109 @@ body.in #login-view{display:none}
   </div>
 </section>
 
+
+<!-- =============================================================== CONTENIDO -->
+<section class="view" id="v-cont">
+  <div class="seg" id="cseg">
+    <button data-c="kdds" aria-pressed="true">🤝 KDDs</button>
+    <button data-c="rides" aria-pressed="false">🏁 Salidas</button>
+    <button data-c="photos" aria-pressed="false">📸 Fotos</button>
+    <button data-c="comments" aria-pressed="false">🗨️ Opiniones</button>
+    <button data-c="traffic" aria-pressed="false">🚦 Avisos y radares</button>
+  </div>
+  <div class="card" id="cSearchCard">
+    <div class="row">
+      <input id="cq" type="search" placeholder="Buscar…" autocomplete="off" style="flex:3 1 200px">
+      <select id="cFilter" style="flex:1 1 140px"></select>
+    </div>
+  </div>
+  <div id="cTraffic" hidden>
+    <div class="card" style="padding:8px"><div id="tmap"></div></div>
+    <div class="card"><div class="row"><select id="tPlace"></select><select id="tKm"><option value="10">10 km</option><option value="30" selected>30 km</option><option value="80">80 km</option></select><label class="ck"><input id="tAll" type="checkbox"> Ver caducados</label></div>
+    <p class="hint" id="tInfo"></p></div>
+  </div>
+  <div id="cList"><p class="empty">Cargando…</p></div>
+</section>
+
+<!-- =============================================================== MÁS -->
+<section class="view" id="v-mas">
+  <div class="tiles">
+    <button class="tile" data-go="bots"><span>🤖</span><b>Bots</b><small>Probar la app con cuentas falsas</small></button>
+    <button class="tile" data-go="zonas"><span>🗺️</span><b>Zonas y escuderías</b><small>Mapa, temporadas y equipos</small></button>
+    <button class="tile" data-go="difusion"><span>📣</span><b>Difusión</b><small>Notificaciones y avisos en la app</small></button>
+    <button class="tile" data-go="ajustes"><span>⚙️</span><b>Ajustes de la app</b><small>Funciones, mantenimiento y versión mínima</small></button>
+    <button class="tile" data-go="registro"><span>📜</span><b>Registro</b><small>Todo lo que se ha hecho desde aquí</small></button>
+  </div>
+</section>
+
+<!-- =============================================================== DIFUSIÓN -->
+<section class="view" id="v-difusion">
+  <div class="card">
+    <h2>Notificación al móvil</h2>
+    <input id="bTitle" maxlength="60" placeholder="Título (ej. 🏁 KDD gigante este sábado)">
+    <textarea id="bBody" maxlength="180" placeholder="Texto (opcional, 180 letras)" style="margin-top:8px"></textarea>
+    <div class="row" style="margin-top:8px">
+      <select id="bTarget"><option value="todos">A todos</option><option value="zona">A los que ruedan por una zona</option><option value="usuario">A un usuario</option></select>
+      <input id="bUser" placeholder="@usuario" hidden>
+      <select id="bPlace" hidden></select>
+      <select id="bKm" hidden><option value="5">5 km</option><option value="15" selected>15 km</option><option value="40">40 km</option></select>
+    </div>
+    <div class="row" style="margin-top:10px"><button id="bDry">¿A cuántos llega?</button><button class="pri" id="bSend">Enviar</button></div>
+    <p class="hint" id="bInfo">Solo les llega a quien tiene las notificaciones activadas. No abuses: más de una a la semana hace que la gente las desactive.</p>
+  </div>
+  <div class="card">
+    <h2>Aviso dentro de la app</h2>
+    <p class="hint" style="margin:0 0 8px">Sale como una tarjeta al abrir la app, una vez por persona, hasta la fecha que pongas.</p>
+    <input id="aTitle" maxlength="60" placeholder="Título">
+    <textarea id="aBody" maxlength="300" placeholder="Texto" style="margin-top:8px"></textarea>
+    <div class="row" style="margin-top:8px">
+      <select id="aLevel"><option value="info">ℹ️ Informativo</option><option value="nuevo">✨ Novedad</option><option value="aviso">⚠️ Importante</option></select>
+      <input id="aUntil" type="date">
+    </div>
+    <div class="row" style="margin-top:10px"><button class="pri" id="aSave">Publicar aviso</button><button class="ghost" id="aClear">Quitar aviso</button></div>
+    <p class="hint" id="aInfo"></p>
+  </div>
+</section>
+
+<!-- =============================================================== AJUSTES -->
+<section class="view" id="v-ajustes">
+  <div class="card">
+    <h2>Funciones</h2>
+    <div id="fList"></div>
+    <p class="hint">Apagar una función la esconde en la app al momento (al abrirla o volver a ella). Útil si algo falla o hay abusos.</p>
+  </div>
+  <div class="card">
+    <h2>Mantenimiento</h2>
+    <label class="ck" style="color:var(--ink)"><input id="mOn" type="checkbox"> Modo mantenimiento (la app muestra un aviso y no deja usarla)</label>
+    <input id="mMsg" maxlength="160" placeholder="Mensaje (ej. Volvemos en 30 minutos 🔧)" style="margin-top:8px">
+    <div class="row" style="margin-top:8px"><button class="pri" id="mSave">Guardar</button></div>
+  </div>
+  <div class="card">
+    <h2>Versión mínima</h2>
+    <div class="row"><input id="vMin" type="number" inputmode="numeric" min="0" placeholder="Build mínima (ej. 75)"><button id="vSave">Guardar</button></div>
+    <input id="vUrl" placeholder="Enlace para actualizar" style="margin-top:8px">
+    <p class="hint">Quien tenga una build más antigua verá "Actualiza Tribo" y no podrá seguir. Ponla solo si una versión vieja da problemas. 0 = desactivado.</p>
+  </div>
+</section>
+
+<!-- =============================================================== REGISTRO -->
+<section class="view" id="v-registro">
+  <div class="card"><h2>Últimas 200 acciones de la consola</h2><div id="logList"><p class="empty">Cargando…</p></div></div>
+</section>
+
 <!-- =============================================================== PANEL -->
 <section class="view" id="v-panel">
+  <div class="card">
+    <h2>Evolución</h2>
+    <div class="seg" id="sMetric" style="margin-bottom:6px">
+      <button data-m="active" aria-pressed="true">Activos</button><button data-m="new_users" aria-pressed="false">Altas</button>
+      <button data-m="km" aria-pressed="false">Km</button><button data-m="messages" aria-pressed="false">Mensajes</button>
+      <button data-m="reports" aria-pressed="false">Avisos</button><button data-m="rides" aria-pressed="false">Salidas</button>
+    </div>
+    <div class="seg" id="sDays" style="margin-bottom:6px"><button data-d="7" aria-pressed="false">7 días</button><button data-d="30" aria-pressed="true">30 días</button><button data-d="90" aria-pressed="false">90 días</button></div>
+    <svg class="chart" id="sChart" role="img" aria-label="Gráfica"></svg>
+    <p class="hint" id="sSum"></p>
+  </div>
   <div class="card"><h2>Usuarios</h2><div class="kpis" id="kUsers"></div></div>
   <div class="card"><h2>Actividad</h2><div class="kpis" id="kAct"></div></div>
   <div class="card">
@@ -518,11 +655,11 @@ body.in #login-view{display:none}
 </main>
 
 <nav id="nav" role="tablist">
-  <button role="tab" data-v="bots" aria-selected="true"><span>🤖</span>Bots</button>
-  <button role="tab" data-v="zonas" aria-selected="false"><span>🗺️</span>Zonas</button>
+  <button role="tab" data-v="panel" aria-selected="true"><span>📊</span>Panel</button>
   <button role="tab" data-v="users" aria-selected="false"><span>👤</span>Usuarios</button>
+  <button role="tab" data-v="cont" aria-selected="false"><span>📦</span>Contenido</button>
   <button role="tab" data-v="mod" aria-selected="false"><span>🛡️</span>Moderación<i class="badge" id="modBadge" hidden></i></button>
-  <button role="tab" data-v="panel" aria-selected="false"><span>📊</span>Panel</button>
+  <button role="tab" data-v="mas" aria-selected="false"><span>☰</span>Más</button>
 </nav>
 <div id="log" role="status" aria-live="polite"></div>
 
@@ -842,6 +979,7 @@ async function loadMod() {
 }
 function renderMod() {
   if (!MOD) return;
+  if (modTab === 'chats') { renderChats(); return; }
   const pend = MOD.reports.filter(r => r.status === 'pendiente');
   const pendDel = (MOD.deletions || []).filter(d => d.status === 'pendiente').length;
   const badge = $('modBadge'); badge.hidden = !(pend.length + pendDel); badge.textContent = pend.length + pendDel;
@@ -884,7 +1022,7 @@ function renderMod() {
   }
   $('modList').innerHTML = html;
 }
-segment('modseg', 'm', m => { modTab = m; renderMod(); });
+segment('modseg', 'm', m => { modTab = m; if (m === 'chats') loadChats(); else renderMod(); });
 $('modList').addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return;
   try {
@@ -1276,14 +1414,335 @@ $('skBotGo').addEventListener('click', async () => {
   await uact('u_skin', { user: $('skBot').value, skin: skEdit, color: '#E53935' }, '🤖 Bot con la skin ' + skEdit);
 });
 
+
+// ---------------------------------------------------------------- consola pro: utilidades
+const MORE = ['bots', 'zonas', 'difusion', 'ajustes', 'registro'];
+const fmtDT = d => d ? new Date(d).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—';
+const kmTxt = m => (Number(m || 0) / 1000).toLocaleString('es-ES', { maximumFractionDigits: 1 }) + ' km';
+async function run(action, payload, ok, after) {
+  try { const r = await dev(action, payload); if (ok) toast(typeof ok === 'function' ? ok(r) : ok); if (after) await after(r); return r; }
+  catch (e) { toast(cleanError(e), true); }
+}
+// Botón que pide confirmar con un segundo toque.
+function sure(btn) {
+  if (btn.dataset.sure) { delete btn.dataset.sure; return true; }
+  btn.dataset.sure = 1; btn.dataset.label = btn.textContent; btn.textContent = '¿Seguro? Toca otra vez';
+  setTimeout(() => { if (btn.dataset.sure) { delete btn.dataset.sure; btn.textContent = btn.dataset.label; } }, 4000);
+  return false;
+}
+document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => go(b.dataset.go)));
+
+// ---------------------------------------------------------------- contenido
+let cTab = 'kdds', CDATA = null, tmap, tLayer;
+const FILTERS = {
+  kdds: [['todas', 'Todas'], ['proximas', 'Próximas'], ['pasadas', 'Pasadas']],
+  rides: [['todas', 'Todas'], ['publicas', 'Solo publicadas']],
+  photos: [['todas', 'Todas'], ['ocultas', 'Solo ocultas']],
+  comments: [['todas', 'Todas']],
+};
+const VIS = { publica: '🌍 Pública', amigos: '👥 Amigos', escuderia: '🛡️ Escudería', privada: '🔒 Privada' };
+function setFilters() {
+  const f = FILTERS[cTab];
+  $('cSearchCard').hidden = cTab === 'traffic';
+  $('cTraffic').hidden = cTab !== 'traffic';
+  if (f) { $('cFilter').innerHTML = f.map(([v, l]) => `<option value="${v}">${l}</option>`).join(''); $('cFilter').hidden = f.length < 2; }
+}
+async function loadCont() {
+  setFilters();
+  const q = $('cq').value.trim(), f = $('cFilter').value;
+  $('cList').innerHTML = '<p class="empty">Cargando…</p>';
+  try {
+    if (cTab === 'kdds') CDATA = (await dev('kdd_list', { q, when: f })).kdds;
+    if (cTab === 'rides') CDATA = (await dev('ride_list', { q, public_only: f === 'publicas' })).rides;
+    if (cTab === 'photos') CDATA = (await dev('photo_list', { hidden_only: f === 'ocultas' })).photos;
+    if (cTab === 'comments') CDATA = (await dev('comment_list', { q })).comments;
+    if (cTab === 'traffic') return loadTraffic();
+    renderCont();
+  } catch (e) { $('cList').innerHTML = `<p class="empty">${esc(cleanError(e))}</p>`; }
+}
+function renderCont() {
+  const L0 = CDATA || [];
+  if (!L0.length) { $('cList').innerHTML = '<p class="empty">Nada por aquí 🤷</p>'; return; }
+  if (cTab === 'kdds') $('cList').innerHTML = L0.map(k => `
+    <div class="item" data-id="${esc(k.id)}">
+      <div class="top"><b>🤝 ${esc(k.title)}</b><span class="pill ${new Date(k.starts_at) > Date.now() ? 'ok' : ''}">${new Date(k.starts_at) > Date.now() ? 'próxima' : 'pasada'}</span></div>
+      <div class="meta">${esc(fmtDT(k.starts_at))} · ${esc(k.place_name || '')} · @${esc(k.host || '?')} · ${k.people} apuntados${k.max_people ? ' de ' + k.max_people : ''} · ${esc(VIS[k.visibility] || k.visibility)}${k.photos ? ' · ' + k.photos + ' fotos' : ''}</div>
+      ${k.description ? `<div class="meta" style="color:var(--ink)">${esc(k.description)}</div>` : ''}
+      <div class="acts"><button class="sm" data-ca="edit">✏️ Editar</button><button class="sm dan" data-ca="del">Borrar KDD</button></div>
+      <div class="edit" hidden>
+        <input data-f="title" value="${esc(k.title)}" maxlength="60" style="margin-top:8px">
+        <textarea data-f="description" maxlength="500" style="margin-top:6px">${esc(k.description || '')}</textarea>
+        <div class="row" style="margin-top:6px"><input data-f="place_name" value="${esc(k.place_name || '')}" maxlength="80"><input data-f="starts_at" type="datetime-local" value="${esc(toLocalInput(k.starts_at))}"></div>
+        <div class="row" style="margin-top:6px"><select data-f="visibility">${Object.entries(VIS).map(([v, l]) => `<option value="${v}" ${v === k.visibility ? 'selected' : ''}>${l}</option>`).join('')}</select>
+          <input data-f="max_people" type="number" min="0" value="${esc(k.max_people ?? '')}" placeholder="Máx. personas"></div>
+        <div class="row" style="margin-top:8px"><button class="pri sm" data-ca="save">Guardar cambios</button></div>
+      </div>
+    </div>`).join('');
+  if (cTab === 'rides') $('cList').innerHTML = L0.map(r => `
+    <div class="item" data-id="${esc(r.id)}">
+      <div class="top"><b>🏁 ${esc(r.title)}</b><span class="pill ${r.is_public ? 'ok' : ''}">${r.is_public ? 'publicada' : 'privada'}</span></div>
+      <div class="meta">@${esc(r.owner || '?')} · ${kmTxt(r.distance_m)} · curvas ${'🐍'.repeat(r.curves || 0)} · ${esc(fmtDT(r.created_at))}${r.ratings ? ' · ' + r.ratings + ' valoraciones' : ''}${r.photos ? ' · ' + r.photos + ' fotos' : ''}</div>
+      <div class="acts">
+        ${r.start_lat ? `<a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps?q=${r.start_lat},${r.start_lng}">📍 Inicio</a>` : ''}
+        <button class="sm" data-ca="rename">✏️ Renombrar</button>
+        ${r.is_public ? '<button class="sm" data-ca="unpub">🔒 Despublicar</button>' : ''}
+        <button class="sm dan" data-ca="del">Borrar</button>
+      </div>
+    </div>`).join('');
+  if (cTab === 'photos') $('cList').innerHTML = '<div class="photos">' + L0.map(f => `
+    <div class="photo item ${f.hidden ? 'off' : ''}" data-id="${esc(f.id)}" style="padding:0;margin:0">
+      <img loading="lazy" alt="" src="${SB}/storage/v1/object/public/photos/${esc(f.path)}">
+      <div><b>@${esc(f.owner || '?')}</b> · ${esc(ago(f.created_at))}<br><span style="color:var(--mut)">${esc(f.where)}</span>${f.caption ? '<br>' + esc(f.caption) : ''}
+        <div class="acts">${f.hidden ? '<button class="sm" data-ca="show">Mostrar</button>' : '<button class="sm" data-ca="hide">🙈 Ocultar</button>'}<button class="sm dan" data-ca="del">Borrar</button></div></div>
+    </div>`).join('') + '</div>';
+  if (cTab === 'comments') $('cList').innerHTML = L0.map(c => `
+    <div class="item ${c.hidden ? 'off' : ''}" data-id="${esc(c.id)}">
+      <div class="top"><b>@${esc(c.user || '?')}${c.rating ? ' · ' + '⭐'.repeat(c.rating) : ''}</b><span class="pill ${c.hidden ? 'bad' : ''}">${c.hidden ? 'oculta' : esc(ago(c.created_at))}</span></div>
+      <div class="meta">${esc(c.target)}</div>
+      <div class="cmsg" style="margin-top:8px">${esc(c.body)}</div>
+      <div class="acts">${c.hidden ? '<button class="sm" data-ca="show">Mostrar</button>' : '<button class="sm" data-ca="hide">🙈 Ocultar</button>'}<button class="sm dan" data-ca="del">Borrar</button></div>
+    </div>`).join('');
+}
+function toLocalInput(d) { if (!d) return ''; const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 16); }
+$('cList').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const it = b.closest('[data-id]'); const id = it?.dataset.id; const a = b.dataset.ca; if (!id || !a) return;
+  if (cTab === 'kdds') {
+    if (a === 'edit') { it.querySelector('.edit').hidden = !it.querySelector('.edit').hidden; return; }
+    if (a === 'save') {
+      const v = {}; it.querySelectorAll('[data-f]').forEach(x => v[x.dataset.f] = x.value);
+      v.starts_at = v.starts_at ? new Date(v.starts_at).toISOString() : null; v.max_people = v.max_people === '' ? null : +v.max_people;
+      return run('kdd_save', { id, ...v }, '✅ KDD guardada', loadCont);
+    }
+    if (a === 'del' && sure(b)) return run('kdd_delete', { id }, '🗑️ KDD borrada', loadCont);
+  }
+  if (cTab === 'rides') {
+    if (a === 'rename') { const t = prompt('Nuevo nombre', it.querySelector('b').textContent.replace('🏁 ', '')); if (t) run('ride_set', { id, title: t }, '✏️ Renombrada', loadCont); return; }
+    if (a === 'unpub') return run('ride_set', { id, is_public: false }, '🔒 Ahora es privada', loadCont);
+    if (a === 'del' && sure(b)) return run('ride_delete', { id }, '🗑️ Salida borrada', loadCont);
+  }
+  if (cTab === 'photos') {
+    if (a === 'hide' || a === 'show') return run('photo_hide', { id, hidden: a === 'hide' }, a === 'hide' ? '🙈 Oculta' : '👁️ Visible', loadCont);
+    if (a === 'del' && sure(b)) return run('photo_delete', { id }, '🗑️ Foto borrada', loadCont);
+  }
+  if (cTab === 'comments') {
+    if (a === 'hide' || a === 'show') return run('comment_hide', { id, hidden: a === 'hide' }, a === 'hide' ? '🙈 Oculta' : '👁️ Visible', loadCont);
+    if (a === 'del' && sure(b)) return run('comment_delete', { id }, '🗑️ Opinión borrada', loadCont);
+  }
+});
+segment('cseg', 'c', c => { cTab = c; store.set('ctab', c); $('cq').value = ''; loadCont(); });
+let cqT; $('cq').addEventListener('input', () => { clearTimeout(cqT); cqT = setTimeout(loadCont, 350); });
+$('cFilter').addEventListener('change', loadCont);
+
+// Avisos y radares en el mapa
+$('tPlace').innerHTML = PLACES.map((p, i) => `<option value="${i}">${esc(p[0])}</option>`).join('');
+$('tPlace').value = store.get('tplace', '0');
+['tPlace', 'tKm', 'tAll'].forEach(id => $(id).addEventListener('change', () => { store.set('tplace', $('tPlace').value); loadTraffic(); }));
+const KEMO = { vigilancia: '📸', accidente: '💥', obras: '🚧', retencion: '🚗', peligro: '⚠️', ciclistas: '🚴' };
+async function loadTraffic() {
+  $('cList').innerHTML = '';
+  const p = PLACES[+$('tPlace').value] || PLACES[0];
+  if (!tmap && window.L) {
+    tmap = L.map('tmap', { zoomControl: false }).setView([p[1], p[2]], 11);
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { maxZoom: 19, subdomains: 'abcd', attribution: '© OpenStreetMap · © CARTO' }).addTo(tmap);
+    tLayer = L.layerGroup().addTo(tmap);
+  }
+  setTimeout(() => tmap && tmap.invalidateSize(), 60);
+  try {
+    const d = await dev('traffic_list', { lat: p[1], lng: p[2], km: +$('tKm').value, active_only: !$('tAll').checked });
+    if (tmap) {
+      tmap.setView([p[1], p[2]], +$('tKm').value > 40 ? 9 : 11);
+      tLayer.clearLayers();
+      d.radars.forEach(r => L.circleMarker([r.lat, r.lng], { radius: 5, color: '#e5484d', weight: 2, fillOpacity: .6 })
+        .bindTooltip(`📷 ${esc(r.road || '')} km ${esc(r.km ?? '')} · ${r.speed_limit || '?'} km/h · ${esc(r.source || '')}`).addTo(tLayer));
+      d.reports.forEach(r => L.marker([r.lat, r.lng], { icon: L.divIcon({ className: '', html: `<div class="botpin" style="background:${r.active ? '#ff6a1a' : '#555'}">${KEMO[r.kind] || '•'}</div>`, iconSize: [26, 26] }) })
+        .bindTooltip(`${esc(r.kind)} · @${esc(r.user || '?')} · ${ago(r.created_at)} · 👍${r.confirms} 👎${r.clears}`).addTo(tLayer));
+    }
+    const src = Object.entries(d.radar_sources || {}).map(([k, v]) => k + ' ' + v).join(' · ');
+    $('tInfo').textContent = `${d.radars.length} radares a la vista (en total: ${src}) · ${d.incidents} incidencias oficiales activas · ${d.reports.length} avisos de usuarios`;
+    $('cList').innerHTML = d.reports.length ? d.reports.map(r => `
+      <div class="item ${r.active ? '' : 'off'}" data-id="${esc(r.id)}">
+        <div class="top"><b>${KEMO[r.kind] || ''} ${esc(r.kind)}</b><span class="pill ${r.active ? 'ok' : ''}">${r.active ? 'activo' : 'caducado'}</span></div>
+        <div class="meta">@${esc(r.user || '?')} · ${esc(fmtDT(r.created_at))} · 👍 ${r.confirms} · 👎 ${r.clears} · ${Number(r.lat).toFixed(4)}, ${Number(r.lng).toFixed(4)}</div>
+        <div class="acts"><a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps?q=${r.lat},${r.lng}">📍 Ver</a>
+          ${r.active ? '<button class="sm" data-t="expire">Quitar del mapa</button>' : ''}<button class="sm dan" data-t="del">Borrar</button></div>
+      </div>`).join('') : '<p class="empty">Ningún aviso de usuarios ahora mismo</p>';
+  } catch (e) { toast(cleanError(e), true); }
+}
+$('cList').addEventListener('click', e => {
+  const b = e.target.closest('button[data-t]'); if (!b) return;
+  const id = b.closest('[data-id]').dataset.id;
+  if (b.dataset.t === 'expire') run('report_expire', { id }, '✅ Aviso quitado', loadTraffic);
+  if (b.dataset.t === 'del' && sure(b)) run('report_delete', { id }, '🗑️ Aviso borrado', loadTraffic);
+});
+
+// ---------------------------------------------------------------- estadísticas (panel)
+let SD = null, sMetric = 'active', sDays = 30;
+const MLABEL = { active: 'usuarios activos', new_users: 'altas', km: 'km', messages: 'mensajes', reports: 'avisos', rides: 'salidas' };
+async function loadSeries() { try { SD = await dev('stats_days', { days: sDays }); drawSeries(); } catch (e) { toast(cleanError(e), true); } }
+function drawSeries() {
+  const svg = $('sChart'); if (!SD) return;
+  const days = SD.days || [], vals = days.map(d => Number(d[sMetric] || 0));
+  const W = svg.clientWidth || 600, H = 170, pl = 34, pb = 20, pt = 8;
+  const max = Math.max(1, ...vals), n = vals.length, bw = (W - pl - 6) / n;
+  const nice = max <= 5 ? max : Math.ceil(max / 5) * 5;
+  let out = '';
+  for (let i = 0; i <= 2; i++) { const v = Math.round(nice * i / 2), y = H - pb - (H - pb - pt) * i / 2; out += `<line x1="${pl}" x2="${W}" y1="${y}" y2="${y}" stroke="#2a2f37"/><text x="${pl - 6}" y="${y + 4}" text-anchor="end">${v}</text>`; }
+  vals.forEach((v, i) => {
+    const h = (H - pb - pt) * v / nice, x = pl + i * bw;
+    out += `<rect x="${x + bw * .15}" y="${H - pb - h}" width="${Math.max(1, bw * .7)}" height="${Math.max(0, h)}" rx="2" fill="${i === n - 1 ? '#ff9a4d' : '#ff6a1a'}"><title>${days[i].day}: ${v}</title></rect>`;
+  });
+  const step = Math.ceil(n / 6);
+  days.forEach((d, i) => { if (i % step === 0 || i === n - 1) out += `<text x="${pl + i * bw + bw / 2}" y="${H - 5}" text-anchor="middle">${new Date(d.day).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}</text>`; });
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.innerHTML = out;
+  const total = vals.reduce((a, b) => a + b, 0), t = SD.totals || {};
+  $('sSum').textContent = `${sMetric === 'active' ? 'Media: ' + (total / Math.max(1, n)).toFixed(1) : 'Total: ' + total.toLocaleString('es-ES')} ${MLABEL[sMetric]} en ${n} días · Hoy: ${vals[n - 1] ?? 0} · ${t.users} usuarios reales, ${t.with_push} con push, ${t.bots} bots`;
+}
+segment('sMetric', 'm', m => { sMetric = m; drawSeries(); });
+segment('sDays', 'd', d => { sDays = +d; loadSeries(); });
+addEventListener('resize', () => { if (view === 'panel') drawSeries(); });
+
+// ---------------------------------------------------------------- escuderías (zonas)
+let CADM = null;
+async function loadCrewAdmin() {
+  try { CADM = await dev('crew_list'); renderCrewAdmin(); } catch (e) { toast(cleanError(e), true); }
+}
+function renderCrewAdmin() {
+  const c = CADM; if (!c) return;
+  $('crewAdmin').innerHTML = c.crews.length ? c.crews.map(x => `
+    <div class="item" data-id="${esc(x.id)}">
+      <div class="top"><b><span class="dot" style="display:inline-block;background:${esc(x.color)};vertical-align:middle"></span> ${esc(x.flag)} ${esc(x.name)}</b><span class="pill">${x.zones} zonas</span></div>
+      <div class="meta">${x.members} miembros · código ${esc(x.code || '—')} · jefe @${esc(x.owner || '?')} · ${x.gold_seasons} temporadas ganadas</div>
+      <div class="acts"><button class="sm" data-k="edit">✏️ Editar</button><button class="sm" data-k="members">👥 Miembros</button><button class="sm dan" data-k="del">Disolver</button></div>
+      <div class="edit" hidden>
+        <div class="row" style="margin-top:8px"><input data-f="name" value="${esc(x.name)}" maxlength="30"><input data-f="flag" value="${esc(x.flag)}" maxlength="12" style="flex:0 1 80px"><input data-f="color" type="color" value="${esc(x.color)}" style="flex:0 1 70px;padding:4px"></div>
+        <div class="row" style="margin-top:8px"><button class="pri sm" data-k="save">Guardar</button></div>
+      </div>
+      <div class="mem" hidden></div>
+    </div>`).join('') : '<p class="empty">Aún no hay escuderías</p>';
+  $('seasons').innerHTML = c.seasons.length ? c.seasons.map(s => `<div><span>🏆 ${esc(s.season)} · ${esc(s.crew)}</span><span>${s.zones} zonas</span></div>`).join('') : '<p class="hint" style="margin:0">Aún no se ha cerrado ninguna temporada.</p>';
+}
+$('crewAdmin').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const it = b.closest('[data-id]'); const id = it.dataset.id;
+  if (b.dataset.k === 'edit') { it.querySelector('.edit').hidden = !it.querySelector('.edit').hidden; return; }
+  if (b.dataset.k === 'save') { const v = {}; it.querySelectorAll('[data-f]').forEach(x => v[x.dataset.f] = x.value); v.color = v.color.toUpperCase(); return run('crew_save', { id, ...v }, '✅ Escudería guardada', async () => { await loadCrewAdmin(); loadZones(); }); }
+  if (b.dataset.k === 'del' && sure(b)) return run('crew_delete', { id }, '🗑️ Escudería disuelta', async () => { await loadCrewAdmin(); loadZones(); });
+  if (b.dataset.k === 'members') {
+    const box = it.querySelector('.mem'); if (!box.hidden) { box.hidden = true; return; }
+    const r = await run('crew_get', { id }); if (!r) return;
+    box.hidden = false;
+    box.innerHTML = r.members.map(m => `<div class="row" style="margin-top:6px" data-user="${esc(m.user_id)}"><span style="flex:2 1 140px">@${esc(m.username)} · ${esc(m.role)}</span>
+      <button class="sm" data-k="role" data-role="${m.role === 'jefe' ? 'miembro' : 'jefe'}">${m.role === 'jefe' ? 'Quitar jefe' : 'Hacer jefe'}</button><button class="sm dan" data-k="kick">Echar</button></div>`).join('') || '<p class="hint">Sin miembros</p>';
+  }
+  const u = b.closest('[data-user]')?.dataset.user;
+  if (b.dataset.k === 'role' && u) return run('crew_role', { id, user: u, role: b.dataset.role }, 'Rol cambiado', () => { it.querySelector('.mem').hidden = true; b.closest('.item').querySelector('[data-k=members]').click(); });
+  if (b.dataset.k === 'kick' && u && sure(b)) return run('crew_kick', { id, user: u }, 'Fuera de la escudería', loadCrewAdmin);
+});
+$('zRecalc').addEventListener('click', () => run('zones_recompute', {}, r => `🗺️ Recalculado: ${r?.zones ?? '?'} zonas con dueño`, () => { loadZones(); loadCrewAdmin(); }));
+
+// ---------------------------------------------------------------- chats denunciados (moderación)
+let CHATS = null, chatOpen = null;
+async function loadChats() {
+  try { CHATS = (await dev('chat_reported')).threads; renderChats(); } catch (e) { toast(cleanError(e), true); }
+}
+function renderChats() {
+  const list = CHATS || [];
+  $('modList').innerHTML = '<p class="hint">Solo se pueden leer conversaciones con algún mensaje denunciado, y solo los 10 mensajes de antes y después de cada denuncia. El resto de chats son privados.</p>' +
+    (list.length ? list.map(t => `
+      <div class="item" data-kind="${esc(t.kind)}" data-thread="${esc(t.thread)}">
+        <div class="top"><b>💬 ${esc(t.title)}</b>${t.pending ? `<span class="pill warn">${t.pending} pendientes</span>` : '<span class="pill">revisado</span>'}</div>
+        <div class="meta">${t.reports} denuncias · última ${esc(ago(t.last_report))}</div>
+        <div class="acts"><button class="sm" data-ch="open">Leer lo denunciado</button></div>
+        <div class="ctx" hidden></div>
+      </div>`).join('') : '<p class="empty">Ningún chat denunciado 😇</p>');
+}
+async function openChat(it) {
+  const box = it.querySelector('.ctx');
+  const r = await run('chat_context', { kind: it.dataset.kind, thread: it.dataset.thread }); if (!r) return;
+  box.hidden = false;
+  box.innerHTML = '<div style="margin-top:10px">' + r.messages.map(m => `
+    <div class="cmsg ${m.reported ? 'rep' : ''} ${m.hidden ? 'hid' : ''}"><small>@${esc(m.sender || '?')} · ${esc(fmtDT(m.created_at))}${m.reported ? ' · 🚩 denunciado' : ''}</small>${esc(m.body)}
+      <div style="margin-top:6px"><button class="sm" data-ch="${m.hidden ? 'show' : 'hide'}" data-id="${m.id}">${m.hidden ? 'Volver a mostrar' : '🙈 Ocultar'}</button></div></div>`).join('') + '</div>';
+}
+$('modList').addEventListener('click', e => {
+  if (modTab !== 'chats') return;
+  const b = e.target.closest('button[data-ch]'); if (!b) return;
+  const it = b.closest('[data-thread]');
+  if (b.dataset.ch === 'open') { const box = it.querySelector('.ctx'); if (!box.hidden) { box.hidden = true; return; } return openChat(it); }
+  if (b.dataset.ch === 'hide' || b.dataset.ch === 'show') run('msg_hide', { id: +b.dataset.id, hidden: b.dataset.ch === 'hide' }, b.dataset.ch === 'hide' ? '🙈 Mensaje oculto' : 'Visible otra vez', () => openChat(it));
+});
+
+// ---------------------------------------------------------------- difusión
+$('bPlace').innerHTML = PLACES.map((p, i) => `<option value="${i}">${esc(p[0])}</option>`).join('');
+$('bTarget').addEventListener('change', () => { const t = $('bTarget').value; $('bUser').hidden = t !== 'usuario'; $('bPlace').hidden = $('bKm').hidden = t !== 'zona'; });
+function bPayload(dry) {
+  const t = $('bTarget').value, p = PLACES[+$('bPlace').value];
+  return { title: $('bTitle').value.trim(), body: $('bBody').value.trim(), target: t, username: $('bUser').value.trim(), lat: p[1], lng: p[2], km: +$('bKm').value, dry };
+}
+$('bDry').addEventListener('click', () => run('broadcast', bPayload(true), r => `Llegaría a ${r?.would_send ?? 0} personas (${r?.with_push ?? 0} con notificaciones activadas)`));
+$('bSend').addEventListener('click', () => {
+  if ($('bTitle').value.trim().length < 2) return toast('Ponle título', true);
+  if (!sure($('bSend'))) return;
+  run('broadcast', bPayload(false), r => `📣 Enviada a ${r?.with_push ?? 0} móviles`, () => { $('bTitle').value = ''; $('bBody').value = ''; });
+});
+let CFG = null;
+async function loadConfig() { try { CFG = (await dev('config_get')).config; renderConfig(); } catch (e) { toast(cleanError(e), true); } }
+const FEATS = [['chat', '💬 Chats'], ['kdds', '🤝 KDDs'], ['zones', '🛡️ Zonas y escuderías'], ['reports', '🚦 Avisos de tráfico de usuarios'], ['photos', '📸 Subir fotos'], ['rides_publish', '🏁 Publicar salidas']];
+function renderConfig() {
+  const c = CFG || {};
+  const an = c.announcement;
+  $('aInfo').textContent = an ? `Publicado: "${an.title}" hasta el ${an.until || '—'}` : 'Ahora no hay ningún aviso publicado.';
+  if (an) { $('aTitle').value = an.title || ''; $('aBody').value = an.body || ''; $('aLevel').value = an.level || 'info'; $('aUntil').value = an.until || ''; }
+  const f = c.features || {};
+  $('fList').innerHTML = FEATS.map(([k, l]) => `<label class="switch"><span>${l}</span><input type="checkbox" data-feat="${k}" ${f[k] !== false ? 'checked' : ''}></label>`).join('');
+  const m = c.maintenance || {}; $('mOn').checked = !!m.on; $('mMsg').value = m.message || '';
+  $('vMin').value = c.min_build ?? 0; $('vUrl').value = c.update_url || '';
+}
+$('aSave').addEventListener('click', () => {
+  const title = $('aTitle').value.trim(); if (title.length < 2) return toast('Ponle título', true);
+  const until = $('aUntil').value || new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10);
+  run('config_set', { key: 'announcement', value: { id: 'a' + Date.now(), title, body: $('aBody').value.trim(), level: $('aLevel').value, until } }, '📢 Aviso publicado', loadConfig);
+});
+$('aClear').addEventListener('click', () => run('config_set', { key: 'announcement', value: null }, 'Aviso quitado', () => { $('aTitle').value = ''; $('aBody').value = ''; loadConfig(); }));
+$('fList').addEventListener('change', e => {
+  const x = e.target.closest('[data-feat]'); if (!x) return;
+  const f = { ...(CFG?.features || {}) }; f[x.dataset.feat] = x.checked;
+  run('config_set', { key: 'features', value: f }, (x.checked ? '✅ Activado: ' : '⛔ Apagado: ') + x.parentElement.textContent.trim(), loadConfig);
+});
+$('mSave').addEventListener('click', () => {
+  if ($('mOn').checked && !sure($('mSave'))) return;
+  run('config_set', { key: 'maintenance', value: { on: $('mOn').checked, message: $('mMsg').value.trim() } }, $('mOn').checked ? '🔧 Mantenimiento ACTIVADO' : 'Mantenimiento desactivado', loadConfig);
+});
+$('vSave').addEventListener('click', () => {
+  const n = Math.max(0, parseInt($('vMin').value || '0', 10));
+  if (n > 0 && !sure($('vSave'))) return;
+  run('config_set', { key: 'min_build', value: n }, n ? `📲 Build mínima: ${n}` : 'Versión mínima desactivada', () => run('config_set', { key: 'update_url', value: $('vUrl').value.trim() }).then(loadConfig));
+});
+
+// ---------------------------------------------------------------- registro
+const ACTNAME = { kdd_save: 'Editar KDD', kdd_delete: 'Borrar KDD', ride_set: 'Cambiar salida', ride_delete: 'Borrar salida', photo_hide: 'Ocultar/mostrar foto', photo_delete: 'Borrar foto',
+  comment_hide: 'Ocultar/mostrar opinión', comment_delete: 'Borrar opinión', report_delete: 'Borrar aviso', report_expire: 'Quitar aviso', crew_save: 'Editar escudería', crew_kick: 'Echar de escudería',
+  crew_role: 'Cambiar rol', crew_delete: 'Disolver escudería', zones_recompute: 'Recalcular zonas', msg_hide: 'Ocultar/mostrar mensaje', broadcast: 'Notificación masiva', config_set: 'Cambiar ajuste',
+  mod_ban: 'Banear/desbanear', mod_set: 'Estado de denuncia', mod_hide: 'Ocultar contenido', del_status: 'Petición de borrado', skin_save: 'Guardar skin', cat_save: 'Guardar logro' };
+async function loadLog() {
+  try {
+    const l = (await dev('log_list')).log;
+    $('logList').innerHTML = l.length ? l.map(x => `<div class="logrow"><b>${esc(ACTNAME[x.action] || x.action)}</b> · <span style="color:var(--mut)">${esc(fmtDT(x.at))}</span><code>${esc(JSON.stringify(x.detail)).slice(0, 220)}</code></div>`).join('') : '<p class="empty">Aún no hay nada</p>';
+  } catch (e) { toast(cleanError(e), true); }
+}
+
 // ---------------------------------------------------------------- navegación
 function go(v) {
   view = v; store.set('view', v);
-  document.querySelectorAll('#nav button').forEach(x => x.setAttribute('aria-selected', x.dataset.v === v));
+  document.querySelectorAll('#nav button').forEach(x => x.setAttribute('aria-selected', x.dataset.v === v || (x.dataset.v === 'mas' && MORE.includes(v))));
   document.querySelectorAll('.view').forEach(x => x.classList.toggle('on', x.id === 'v-' + v));
-  if (v === 'zonas') { setTimeout(() => { ensureMap(); map && map.invalidateSize(); loadZones(); }, 50); }
+  if (v === 'zonas') { setTimeout(() => { ensureMap(); map && map.invalidateSize(); loadZones(); loadCrewAdmin(); }, 50); }
+  if (v === 'cont') loadCont();
+  if (v === 'difusion' || v === 'ajustes') loadConfig();
+  if (v === 'registro') loadLog();
   if (v === 'mod') loadMod();
-  if (v === 'panel') loadStats();
+  if (v === 'panel') { loadStats(); loadSeries(); }
   if (v === 'users') { searchUsers(); loadUser(); loadSkins(); }
   window.scrollTo({ top: 0 });
 }
@@ -1297,7 +1756,9 @@ async function start() {
   $('noconText').textContent = 'Conectando…';
   await refresh();
   if (!document.body.classList.contains('in')) return;
-  go(store.get('view', 'bots'));
+  go(store.get('view', 'panel'));
+  document.querySelector(`#cseg button[data-c="${store.get('ctab', 'kdds')}"]`)?.setAttribute('aria-pressed', 'true');
+  cTab = store.get('ctab', 'kdds'); document.querySelectorAll('#cseg button').forEach(x => x.setAttribute('aria-pressed', x.dataset.c === cTab));
   dev('mod_list').then(m => { MOD = m; renderMod(); }).catch(() => {});
   loadCat().then(loadSkins);
   clearInterval(poll);
