@@ -419,6 +419,7 @@ body.in #login-view{display:none}
 @media (min-width:1200px){#v-zonas.on{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(340px,1fr);gap:14px;align-items:start}
 #v-zonas>.card{margin:0}#v-zonas>.card:first-child{grid-row:1/span 3;position:sticky;top:calc(var(--top) + 16px)}#v-zonas #zmap{height:calc(100dvh - var(--top) - 70px);max-height:none}}
 @media (max-width:699px){.chart{height:180px}}
+.darktiles{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9) saturate(.6)}
 </style>
 </head>
 <body>
@@ -1251,7 +1252,7 @@ function hexPoly(zone) {
 function ensureMap() {
   if (map || !window.L) return;
   map = L.map('zmap', { zoomControl: false }).setView(center(), 13);
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { maxZoom: 19, subdomains: 'abcd', attribution: '© OpenStreetMap · © CARTO' }).addTo(map);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, className: 'darktiles', attribution: '© OpenStreetMap' }).addTo(map);
   zLayer = L.layerGroup().addTo(map); botLayer = L.layerGroup().addTo(map);
   map.on('click', e => { setCenter(e.latlng.lat, e.latlng.lng); drawCenter(); toast('Punto elegido 📍'); });
 }
@@ -2022,7 +2023,7 @@ async function loadTraffic() {
   const p = PLACES[+$('tPlace').value] || PLACES[0];
   if (!tmap && window.L) {
     tmap = L.map('tmap', { zoomControl: false }).setView([p[1], p[2]], 11);
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { maxZoom: 19, subdomains: 'abcd', attribution: '© OpenStreetMap · © CARTO' }).addTo(tmap);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, className: 'darktiles', attribution: '© OpenStreetMap' }).addTo(tmap);
     tLayer = L.layerGroup().addTo(tmap);
   }
   setTimeout(() => tmap && tmap.invalidateSize(), 60);
